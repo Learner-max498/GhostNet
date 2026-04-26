@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+<title>GHOSTNET //</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap');
+
+  :root {
+    --c: #00f5d4;
+    --cd: #007d6e;
+    --cg: rgba(0,245,212,0.08);
+    --cb: rgba(0,245,212,0.25);
+    --bg: #010a0e;
+    --warn: #ff4444;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  html, body {
+    width: 100%;
+    min-height: 100%;
+    background: var(--bg);
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--c);
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.12) 2px, rgba(0,0,0,0.12) 4px);
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9998;
+    background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.85) 100%);
+  }
+
+  .noise {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9997;
+    opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  }
+
+  .grid-bg {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    background-image: linear-gradient(rgba(0,245,212,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,245,212,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  .page {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 40px 16px;
+    width: 100%;
+  }
+
+  .logo-block {
+    text-align: center;
+    margin-bottom: 24px;
+    width: 100%;
+  }
+
+  .ghost-eye {
+    font-size: clamp(36px, 12vw, 48px);
+    margin-bottom: 8px;
+    animation: pulse-slow 3s ease infinite;
+    filter: drop-shadow(0 0 12px var(--c));
+    display: block;
+  }
+
+  .logo-title {
+    font-family: 'VT323', monospace;
+    font-size: clamp(32px, 10vw, 70px);
+    letter-spacing: clamp(6px, 3vw, 10px);
+    color: var(--c);
+    text-shadow: 0 0 20px var(--c), 0 0 60px var(--c);
+    animation: glitch 8s ease infinite;
+    line-height: 1.1;
+    word-break: keep-all;
+  }
+
+  .logo-sub {
+    font-family: 'VT323', monospace;
+    font-size: clamp(10px, 3.5vw, 14px);
+    letter-spacing: clamp(3px, 2vw, 5px);
+    color: var(--cd);
+    margin-top: 6px;
+  }
+
+  .channel-card {
+    border: 1px solid var(--cb);
+    background: rgba(0,10,14,0.85);
+    padding: 24px 20px;
+    width: 100%;
+    max-width: 480px;
+    position: relative;
+    backdrop-filter: blur(2px);
+  }
+
+  .channel-card::before,
+  .channel-card::after {
+    content: '';
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-color: var(--c);
+    border-style: solid;
+  }
+  .channel-card::before {
+    top: -1px;
+    left: -1px;
+    border-width: 2px 0 0 2px;
+  }
+  .channel-card::after {
+    bottom: -1px;
+    right: -1px;
+    border-width: 0 2px 2px 0;
+  }
+
+  .card-header {
+    font-family: 'VT323', monospace;
+    font-size: clamp(10px, 3vw, 12px);
+    letter-spacing: 3px;
+    color: var(--cd);
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .channel-id {
+    font-family: 'VT323', monospace;
+    font-size: clamp(24px, 8vw, 32px);
+    letter-spacing: 4px;
+    color: var(--c);
+    text-shadow: 0 0 12px var(--c);
+    margin-bottom: 12px;
+    word-break: break-word;
+  }
+
+  .channel-desc {
+    font-size: 10px;
+    color: var(--cd);
+    letter-spacing: 1px;
+    line-height: 1.8;
+    margin-bottom: 20px;
+  }
+  .channel-desc span {
+    display: block;
+  }
+  .channel-desc span::before {
+    content: '> ';
+    color: var(--cd);
+  }
+
+  .nickname-input {
+    width: 100%;
+    background: rgba(0,0,0,0.5);
+    border: 1px solid var(--cb);
+    color: var(--c);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: clamp(13px, 4vw, 15px);
+    padding: 12px;
+    margin-bottom: 18px;
+    outline: none;
+    text-align: center;
+    letter-spacing: 1px;
+  }
+  .nickname-input:focus {
+    border-color: var(--c);
+    box-shadow: 0 0 10px var(--cg);
+  }
+  .nickname-input::placeholder {
+    color: var(--cd);
+    font-size: clamp(10px, 3vw, 12px);
+  }
+
+  .warning-block {
+    border: 1px solid rgba(255,68,68,0.3);
+    background: rgba(255,68,68,0.04);
+    padding: 10px 12px;
+    margin-bottom: 22px;
+    font-size: 9px;
+    color: rgba(255,68,68,0.7);
+    letter-spacing: 1px;
+    line-height: 1.7;
+  }
+  .warning-block .w-title {
+    color: var(--warn);
+    font-family: 'VT323', monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+
+  .join-btn {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--c);
+    color: var(--c);
+    font-family: 'VT323', monospace;
+    font-size: clamp(16px, 5vw, 20px);
+    letter-spacing: clamp(3px, 2vw, 5px);
+    padding: 12px;
+    cursor: pointer;
+    text-transform: uppercase;
+    text-shadow: 0 0 8px var(--c);
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .join-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--c);
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+    opacity: 0.08;
+  }
+  .join-btn:hover::before {
+    transform: translateX(0);
+  }
+  .join-btn:active {
+    transform: scale(0.98);
+  }
+  .join-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .tagline {
+    margin-top: 24px;
+    text-align: center;
+    font-family: 'VT323', monospace;
+    font-size: clamp(10px, 3.5vw, 13px);
+    letter-spacing: clamp(2px, 2vw, 3px);
+    color: var(--cd);
+  }
+
+  .status-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 6px 16px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-family: 'VT323', monospace;
+    font-size: 10px;
+    color: var(--cd);
+    letter-spacing: 1px;
+    border-top: 1px solid rgba(0,245,212,0.1);
+    background: rgba(1,10,14,0.95);
+    z-index: 100;
+  }
+
+  .status-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--c);
+    box-shadow: 0 0 6px var(--c);
+    animation: blink 1.4s step-end infinite;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+  @keyframes pulse-slow {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+  @keyframes glitch {
+    0%, 88%, 100% { text-shadow: 0 0 20px var(--c), 0 0 60px var(--c); transform: none; }
+    89% { text-shadow: -2px 0 #f00, 2px 0 #0ff; transform: translateX(-2px); }
+    90% { text-shadow: 2px 0 #f00, -2px 0 #0ff; transform: translateX(2px); }
+    91% { text-shadow: 0 0 20px var(--c); transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="noise"></div>
+<div class="grid-bg"></div>
+
+<div class="page">
+
+  <div class="logo-block">
+    <span class="ghost-eye">👁</span>
+    <div class="logo-title">GHOSTNET</div>
+    <div class="logo-sub">SIGNAL BROADCAST NETWORK</div>
+  </div>
+
+  <div class="channel-card">
+    <div class="card-header">
+      <span>CHANNEL ACCESS</span>
+      <span id="clockDisplay">--:--:--</span>
+    </div>
+
+    <div class="channel-id"></div>
+
+    <div class="channel-desc">
+      <span>READ-ONLY SIGNAL FEED</span>
+      <span>OPERATOR BROADCAST ONLY</span>
+      <span>ANONYMOUS ENTRY</span>
+    </div>
+
+    <input type="text" class="nickname-input" id="nicknameInput" placeholder="ENTER YOUR CALLSIGN / NICKNAME" maxlength="30" autocomplete="off">
+
+    <div class="warning-block">
+      <div class="w-title">⚠ NOTICE</div>
+      You will not be visible to others.<br>
+      Only the operator sees your callsign.<br>
+      You are here to receive.
+    </div>
+
+    <button class="join-btn" id="joinBtn">>> JOIN CHANNEL</button>
+  </div>
+
+  <div class="tagline">"You don't speak on GhostNet. You listen."</div>
+
+</div>
+
+<div class="status-bar">
+  <span><span class="status-dot"></span>NETWORK ACTIVE</span>
+  <span id="encBar">[ ] ENCRYPT [ ] [ ]</span>
+  <span>NODE: </span>
+</div>
+
+<script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+  const SUPABASE_URL = 'https://toledloazngnibnjyryg.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRvbGVkbG9hem5nbmlibmp5cnlnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU4Mzg1MjcsImV4cCI6MjA5MTQxNDUyN30.msy-vQVSTh_aFGfrNrYQpCQgGn98UMmmabkmY2tU_NQ';
+  const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  // CHECK IF USER ALREADY JOINED - REDIRECT TO TERMINAL
+  const existingUserId = localStorage.getItem('ghostnet_user_id');
+  const existingNickname = localStorage.getItem('ghostnet_nickname');
+  
+  if (existingUserId && existingNickname) {
+    window.location.href = 'terminal.html';
+  }
+
+  function updateClock() {
+    const d = new Date();
+    document.getElementById('clockDisplay').textContent =
+      `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  const enc = document.getElementById('encBar');
+  const ch = '0123456789ABCDEF';
+  setInterval(() => {
+    if (Math.random() > 0.6) {
+      const t = enc.textContent.split('');
+      const i = Math.floor(Math.random() * t.length);
+      if (![' ', '[', ']'].includes(t[i])) t[i] = ch[Math.floor(Math.random() * ch.length)];
+      enc.textContent = t.join('');
+    }
+  }, 150);
+
+  const nicknameInput = document.getElementById('nicknameInput');
+  const joinBtn = document.getElementById('joinBtn');
+
+  nicknameInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') joinChannel();
+  });
+
+  async function joinChannel() {
+    const nickname = nicknameInput.value.trim();
+    if (!nickname) {
+      nicknameInput.style.borderColor = '#ff4444';
+      setTimeout(() => {
+        nicknameInput.style.borderColor = '';
+      }, 1000);
+      return;
+    }
+
+    const originalText = joinBtn.textContent;
+    joinBtn.disabled = true;
+    joinBtn.textContent = '>> ACCESSING...';
+
+    const userId = crypto.randomUUID();
+    localStorage.setItem('ghostnet_user_id', userId);
+    localStorage.setItem('ghostnet_nickname', nickname);
+
+    await supabase.from('users').insert({
+      id: userId,
+      nickname: nickname,
+      connected_at: new Date().toISOString(),
+      last_active: new Date().toISOString()
+    });
+
+    setTimeout(() => {
+      window.location.href = 'terminal.html';
+    }, 800);
+  }
+
+  joinBtn.onclick = joinChannel;
+</script>
+</body>
+</html>

@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+<title>GHOSTNET // USERS // CONTROL PANEL</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap');
+
+  :root {
+    --c: #00f5d4;
+    --cd: #007d6e;
+    --cb: rgba(0,245,212,0.2);
+    --cg: rgba(0,245,212,0.07);
+    --bg: #010a0e;
+    --bg2: #020d14;
+    --warn: #ff4444;
+    --warnb: rgba(255,68,68,0.1);
+    --warnc: rgba(255,68,68,0.35);
+    --green: #a8ff78;
+    --greenb: rgba(168,255,120,0.1);
+    --greenc: rgba(168,255,120,0.35);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  html, body {
+    width:100%; min-height:100%;
+    background:var(--bg);
+    font-family:'Share Tech Mono', monospace;
+    color:var(--c);
+    overflow-x:auto;
+    overflow-y:auto;
+  }
+
+  body::before {
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:9999;
+    background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.1) 2px,rgba(0,0,0,0.1) 4px);
+  }
+
+  .layout {
+    display:flex; flex-direction:column;
+    min-height:100vh; position:relative; z-index:10; width:100%;
+    max-width:1400px;
+    margin:0 auto;
+  }
+
+  .login-overlay {
+    position: fixed; inset: 0; background: var(--bg); z-index: 20000;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .login-card {
+    border: 1px solid var(--c); background: var(--bg2);
+    padding: clamp(24px, 8vw, 40px);
+    width: 100%; max-width: 380px;
+    text-align: center; position: relative;
+  }
+  .login-card::before, .login-card::after {
+    content: ''; position: absolute;
+    width: 12px; height: 12px;
+    border-color: var(--c); border-style: solid;
+  }
+  .login-card::before { top:-1px; left:-1px; border-width:2px 0 0 2px; }
+  .login-card::after  { bottom:-1px; right:-1px; border-width:0 2px 2px 0; }
+  .login-card h2 {
+    font-family: 'VT323', monospace;
+    font-size: clamp(22px, 7vw, 28px);
+    letter-spacing: 4px; margin-bottom: 24px;
+    text-shadow: 0 0 12px var(--c);
+  }
+  .login-card input {
+    width: 100%; background: transparent;
+    border: 1px solid var(--cb); color: var(--c);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: clamp(13px, 4vw, 15px);
+    padding: 12px; margin-bottom: 16px;
+    outline: none; text-align: center;
+  }
+  .login-card input:focus { border-color: var(--c); }
+  .login-card button {
+    width: 100%; background: transparent;
+    border: 1px solid var(--c); color: var(--c);
+    font-family: 'VT323', monospace;
+    font-size: clamp(14px, 4.5vw, 18px);
+    letter-spacing: 4px; padding: 10px;
+    cursor: pointer; transition: 0.2s;
+  }
+  .login-card button:hover { background: var(--cg); }
+  .login-error { color: var(--warn); font-size: 12px; margin-top: 12px; display: none; }
+
+  .header {
+    display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; gap:12px;
+    padding:11px 20px;
+    border-bottom:1px solid var(--cb);
+    background:var(--bg2);
+    position:sticky; top:0; z-index:100;
+  }
+  .header::after {
+    content:''; position:absolute; bottom:-1px; left:0; right:0; height:1px;
+    background:var(--c); box-shadow:0 0 10px var(--c), 0 0 20px var(--c);
+  }
+  .h-left { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .h-logo {
+    font-family:'VT323',monospace; font-size:clamp(16px,5vw,22px);
+    letter-spacing:3px; color:var(--c); text-shadow:0 0 12px var(--c);
+  }
+  .h-page {
+    font-family:'VT323',monospace; font-size:clamp(11px,3.5vw,14px);
+    letter-spacing:2px; color:var(--cd);
+    border-left:1px solid var(--cb); padding-left:12px;
+  }
+  .h-right {
+    display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+    font-family:'VT323',monospace; font-size:clamp(11px,3.5vw,13px); color:var(--cd);
+  }
+  .h-clock { letter-spacing:2px; }
+  .back-btn, .h-btn {
+    background:transparent; border:1px solid var(--cb); color:var(--cd);
+    font-family:'VT323',monospace; font-size:clamp(11px,3.5vw,13px);
+    letter-spacing:1px; padding:3px 12px; cursor:pointer; transition:all 0.2s;
+    text-decoration:none;
+  }
+  .back-btn:hover, .h-btn:hover { border-color:var(--c); color:var(--c); }
+  .logout-btn {
+    background: transparent;
+    border: 1px solid var(--warnc);
+    color: var(--warn);
+    font-family: 'VT323', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    padding: 3px 10px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .logout-btn:hover { background: var(--warnb); border-color: var(--warn); }
+
+  .stats-bar {
+    display:flex; gap:0; flex-wrap:wrap;
+    border-bottom:1px solid var(--cb);
+    background:rgba(0,0,0,0.3);
+  }
+  .stat-cell {
+    flex:1; min-width:120px;
+    padding:12px 20px;
+    border-right:1px solid var(--cb);
+    display:flex; flex-direction:column; gap:4px;
+  }
+  .stat-cell:last-child { border-right:none; }
+  .stat-lbl {
+    font-size:10px; color:var(--cd);
+    letter-spacing:2px; text-transform:uppercase;
+  }
+  .stat-num {
+    font-family:'VT323',monospace; font-size:clamp(24px,7vw,32px);
+    color:var(--c); text-shadow:0 0 10px var(--c); line-height:1;
+  }
+  .stat-num.warn { color:var(--warn); text-shadow:0 0 10px var(--warn); }
+  .stat-num.green { color:var(--green); text-shadow:0 0 10px var(--green); }
+
+  .toolbar {
+    display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; gap:10px;
+    padding:10px 20px;
+    border-bottom:1px solid var(--cb);
+    background:rgba(0,0,0,0.2);
+  }
+  .toolbar-left {
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  }
+  .toolbar-title {
+    font-family:'VT323',monospace; font-size:clamp(13px,4vw,16px);
+    letter-spacing:3px; color:var(--cd);
+  }
+  .live-dot {
+    width:7px; height:7px; border-radius:50%;
+    background:var(--c); box-shadow:0 0 8px var(--c);
+    animation:blink 1.2s step-end infinite; flex-shrink:0;
+  }
+  .toolbar-right {
+    display:flex; gap:8px; flex-wrap:wrap;
+  }
+  .tb-btn {
+    background:transparent; font-family:'VT323',monospace;
+    font-size:clamp(12px,3.5vw,14px); letter-spacing:2px;
+    padding:5px 14px; cursor:pointer; transition:all 0.2s;
+    border:1px solid var(--cb); color:var(--cd);
+  }
+  .tb-btn:hover { border-color:var(--c); color:var(--c); }
+  .tb-btn.danger { border-color:var(--warnc); color:rgba(255,68,68,0.6); }
+  .tb-btn.danger:hover { border-color:var(--warn); color:var(--warn); background:var(--warnb); }
+
+  .search-bar {
+    padding:10px 20px;
+    border-bottom:1px solid rgba(0,245,212,0.08);
+  }
+  .search-input {
+    width:100%; max-width:400px;
+    background:var(--cg); border:1px solid var(--cb);
+    color:var(--c); font-family:'Share Tech Mono',monospace;
+    font-size:clamp(12px,3.5vw,14px); padding:8px 12px;
+    outline:none; caret-color:var(--c); letter-spacing:1px;
+  }
+  .search-input:focus { border-color:var(--c); }
+  .search-input::placeholder { color:var(--cd); font-size:12px; }
+
+  .table-wrap {
+    flex:1; overflow-x:auto;
+    padding:0 0 80px;
+  }
+
+  table {
+    width:100%; border-collapse:collapse;
+    min-width:800px;
+  }
+
+  thead tr {
+    background:rgba(0,0,0,0.4);
+    border-bottom:1px solid var(--cb);
+  }
+  thead th {
+    font-family:'VT323',monospace; font-size:clamp(11px,3.5vw,13px);
+    letter-spacing:3px; color:var(--cd);
+    padding:10px 16px; text-align:left;
+    font-weight:normal; white-space:nowrap;
+  }
+  thead th:last-child { text-align:right; }
+
+  tbody tr {
+    border-bottom:1px solid rgba(0,245,212,0.06);
+    transition:background 0.15s;
+    animation:fadeUp 0.3s ease;
+  }
+  tbody tr:hover { background:rgba(0,245,212,0.03); }
+
+  td {
+    padding:12px 16px; vertical-align:middle;
+    font-size:clamp(12px,3.5vw,14px);
+  }
+  td:last-child { text-align:right; }
+
+  .status-cell { display:flex; align-items:center; gap:8px; }
+  .status-indicator {
+    width:8px; height:8px; border-radius:50%; flex-shrink:0;
+  }
+  .status-indicator.online {
+    background:var(--green); box-shadow:0 0 6px var(--green);
+    animation:blink 2s step-end infinite;
+  }
+  .status-indicator.offline {
+    background:var(--cd); box-shadow:none;
+  }
+  .status-txt {
+    font-family:'VT323',monospace; font-size:clamp(11px,3.5vw,13px);
+    letter-spacing:1px;
+  }
+  .status-txt.online { color:var(--green); }
+  .status-txt.offline { color:var(--cd); }
+
+  .callsign {
+    color:var(--c); letter-spacing:1px; font-size:clamp(13px,4vw,15px);
+  }
+
+  .time-cell {
+    font-family:'VT323',monospace; font-size:clamp(12px,3.5vw,14px);
+    color:var(--cd); letter-spacing:1px;
+  }
+
+  .active-badge {
+    font-family:'VT323',monospace; font-size:clamp(10px,3vw,12px);
+    letter-spacing:1px; padding:2px 8px;
+    border:1px solid; display:inline-block;
+  }
+  .active-badge.fresh { color:var(--green); border-color:rgba(168,255,120,0.3); background:var(--greenb); }
+  .active-badge.stale { color:var(--cd); border-color:rgba(0,125,110,0.2); }
+
+  .user-actions {
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+  }
+  .action-btn {
+    background:transparent; border:1px solid var(--cb); color:var(--cd);
+    font-family:'VT323',monospace; font-size:clamp(10px,3vw,12px);
+    letter-spacing:1px; padding:4px 10px; cursor:pointer; transition:all 0.15s;
+    border-radius:3px;
+  }
+  .action-btn.active { background:var(--greenb); border-color:var(--green); color:var(--green); }
+  .action-btn.danger { border-color:var(--warnc); color:rgba(255,68,68,0.6); }
+  .action-btn.danger:hover { border-color:var(--warn); color:var(--warn); background:var(--warnb); }
+  .action-btn:hover { border-color:var(--c); color:var(--c); background:var(--cg); }
+
+  .kick-btn {
+    background:transparent; border:1px solid var(--warnc);
+    color:rgba(255,68,68,0.6); font-family:'VT323',monospace;
+    font-size:clamp(11px,3.5vw,13px); letter-spacing:2px;
+    padding:4px 14px; cursor:pointer; transition:all 0.15s;
+  }
+  .kick-btn:hover { border-color:var(--warn); color:var(--warn); background:var(--warnb); }
+
+  .empty-state {
+    display:flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:10px;
+    padding:60px 20px; text-align:center;
+  }
+  .empty-state .e-title {
+    font-family:'VT323',monospace; font-size:clamp(18px,6vw,24px);
+    letter-spacing:4px; color:var(--cd);
+  }
+  .empty-state .e-sub {
+    font-size:11px; color:rgba(0,125,110,0.4); letter-spacing:1px;
+  }
+
+  .toast-wrap {
+    position:fixed; bottom:60px; left:50%; transform:translateX(-50%);
+    z-index:10000; display:flex; flex-direction:column;
+    align-items:center; gap:8px; pointer-events:none;
+  }
+  .toast-msg {
+    font-family:'VT323',monospace; font-size:14px; letter-spacing:2px;
+    padding:6px 18px; border:1px solid; white-space:nowrap;
+    animation:toastIn 0.3s ease;
+  }
+  .toast-msg.ok  { color:var(--green); border-color:var(--greenc); background:var(--greenb); }
+  .toast-msg.err { color:var(--warn);  border-color:var(--warnc);  background:var(--warnb); }
+  .toast-msg.info{ color:var(--c);     border-color:var(--cb);     background:var(--cg); }
+
+  .modal-overlay {
+    display:none; position:fixed; inset:0; z-index:5000;
+    background:rgba(1,10,14,0.95);
+    align-items:center; justify-content:center; padding:20px;
+  }
+  .modal-overlay.active { display:flex; }
+  .modal-card {
+    border:1px solid var(--warnc); background:var(--bg2);
+    padding:28px 24px; width:100%; max-width:340px;
+    text-align:center; position:relative;
+  }
+  .modal-title {
+    font-family:'VT323',monospace; font-size:22px;
+    letter-spacing:4px; color:var(--warn);
+    text-shadow:0 0 10px var(--warn); margin-bottom:10px;
+  }
+  .modal-sub {
+    font-size:12px; color:var(--cd); letter-spacing:1px;
+    line-height:1.7; margin-bottom:20px;
+  }
+  .modal-sub strong { color:var(--c); }
+  .modal-btns { display:flex; gap:10px; }
+  .modal-confirm {
+    flex:1; background:transparent; border:1px solid var(--warn);
+    color:var(--warn); font-family:'VT323',monospace;
+    font-size:16px; letter-spacing:3px; padding:8px;
+    cursor:pointer; transition:all 0.2s;
+  }
+  .modal-confirm:hover { background:var(--warnb); }
+  .modal-cancel {
+    flex:1; background:transparent; border:1px solid var(--cb);
+    color:var(--cd); font-family:'VT323',monospace;
+    font-size:16px; letter-spacing:3px; padding:8px;
+    cursor:pointer; transition:all 0.2s;
+  }
+  .modal-cancel:hover { border-color:var(--c); color:var(--c); }
+
+  .footer {
+    position:fixed; bottom:0; left:0; right:0;
+    display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;
+    padding:6px 20px;
+    border-top:1px solid var(--cb); background:var(--bg2);
+    font-family:'VT323',monospace; font-size:10px;
+    color:var(--cd); letter-spacing:1px; z-index:200;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes toastIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+</style>
+</head>
+<body>
+
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-card">
+    <h2>GHOSTNET</h2>
+    <input type="email" id="adminEmail" placeholder="EMAIL" autofocus>
+    <input type="password" id="adminPassword" placeholder="PASSWORD">
+    <button id="loginBtn">⤚ UNLOCK</button>
+    <div class="login-error" id="loginError">> ACCESS DENIED</div>
+  </div>
+</div>
+
+<div class="layout" id="mainLayout" style="display:none;">
+
+  <div class="header">
+    <div class="h-left">
+      <div class="h-logo">GHOSTNET</div>
+      <div class="h-page">USER CONTROL PANEL</div>
+    </div>
+    <div class="h-right">
+      <span class="h-clock" id="clock">--:--:--</span>
+      <a class="h-btn" href="wright.html">⬅ ADMIN</a>
+      <button class="logout-btn" id="logoutBtn">🚪 LOGOUT</button>
+    </div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat-cell">
+      <div class="stat-lbl">TOTAL USERS</div>
+      <div class="stat-num" id="statTotal">0</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-lbl">ONLINE NOW</div>
+      <div class="stat-num green" id="statOnline">0</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-lbl">OFFLINE</div>
+      <div class="stat-num" id="statOffline">0</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-lbl">KICKED</div>
+      <div class="stat-num warn" id="statKicked">0</div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <div class="live-dot"></div>
+      <div class="toolbar-title">&gt; ALL REGISTERED USERS</div>
+    </div>
+    <div class="toolbar-right">
+      <button class="tb-btn" id="refreshBtn">⟳ REFRESH</button>
+      <button class="tb-btn danger" id="kickAllBtn">⚡ KICK ALL</button>
+    </div>
+  </div>
+
+  <div class="search-bar">
+    <input
+      class="search-input" id="searchInput"
+      type="text" placeholder="SEARCH CALLSIGN..."
+      autocomplete="off" spellcheck="false"
+    />
+  </div>
+
+  <div class="table-wrap">
+    <table id="userTable">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>STATUS</th>
+          <th>CALLSIGN</th>
+          <th>JOINED</th>
+          <th>LAST ACTIVE</th>
+          <th style="text-align:center">💬</th>
+          <th style="text-align:center">📎</th>
+          <th style="text-align:center">👁️</th>
+          <th>ACTION</th>
+        </tr>
+      </thead>
+      <tbody id="userTbody">
+        <tr>
+          <td colspan="9">
+            <div class="empty-state">
+              <div class="e-title">&gt; LOADING USERS...</div>
+              <div class="e-sub">// FETCHING FROM DATABASE</div>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<div class="footer" id="footer" style="display:none;">
+  <span>GHOSTNET USER CONTROL v2.0</span>
+  <span id="footEnc">[ ] SECURE SESSION [ ]</span>
+  <span></span>
+</div>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal-card">
+    <div class="modal-title" id="modalTitle">CONFIRM</div>
+    <div class="modal-sub" id="modalSub"></div>
+    <div class="modal-btns">
+      <button class="modal-confirm" id="modalConfirm">CONFIRM</button>
+      <button class="modal-cancel" id="modalCancel">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+  const SUPABASE_URL = 'https://toledloazngnibnjyryg.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRvbGVkbG9hem5nbmlibmp5cnlnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU4Mzg1MjcsImV4cCI6MjA5MTQxNDUyN30.msy-vQVSTh_aFGfrNrYQpCQgGn98UMmmabkmY2tU_NQ';
+  const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let allUsers = [];
+  let kickedCount = 0;
+  const ONLINE_THRESHOLD_MS = 60000;
+
+  function isOnline(user) {
+    if (!user.last_active) return false;
+    return Date.now() - new Date(user.last_active).getTime() < ONLINE_THRESHOLD_MS;
+  }
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function formatTime(iso) {
+    if (!iso) return '--:--:--';
+    return new Date(iso).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  }
+
+  function timeAgo(iso) {
+    if (!iso) return 'UNKNOWN';
+    const secs = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+    if (secs < 10) return 'JUST NOW';
+    if (secs < 60) return `${secs}s AGO`;
+    if (secs < 3600) return `${Math.floor(secs/60)}m AGO`;
+    return `${Math.floor(secs/3600)}h AGO`;
+  }
+
+  function renderUsers(users) {
+    const tbody = document.getElementById('userTbody');
+    if (!tbody) return;
+
+    if (users.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="e-title">&gt; NO USERS FOUND</div><div class="e-sub">// USERS TABLE IS EMPTY</div></div></td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = users.map((u, idx) => {
+      const online = isOnline(u);
+      const lastAgoText = timeAgo(u.last_active);
+      const isFresh = u.last_active && Date.now() - new Date(u.last_active).getTime() < 30000;
+      return `
+        <tr data-id="${u.id}">
+          <td class="time-cell">${String(idx + 1).padStart(2,'0')}</td>
+          <td>
+            <div class="status-cell">
+              <div class="status-indicator ${online ? 'online' : 'offline'}"></div>
+              <span class="status-txt ${online ? 'online' : 'offline'}">${online ? 'ONLINE' : 'OFFLINE'}</span>
+            </div>
+          </td>
+          <td class="callsign">${escapeHtml(u.nickname).toUpperCase()}</td>
+          <td class="time-cell">${formatTime(u.connected_at)}</td>
+          <td class="time-cell"><span class="active-badge ${isFresh ? 'fresh' : 'stale'}">${lastAgoText}</span></td>
+          <td style="text-align:center"><button class="action-btn msg-btn ${u.can_send_messages ? 'active' : ''}" data-id="${u.id}" data-field="can_send_messages" data-value="${u.can_send_messages}">💬</button></td>
+          <td style="text-align:center"><button class="action-btn file-btn ${u.can_send_files ? 'active' : ''}" data-id="${u.id}" data-field="can_send_files" data-value="${u.can_send_files}">📎</button></td>
+          <td style="text-align:center"><button class="action-btn vis-btn ${u.messages_visible ? 'active' : ''}" data-id="${u.id}" data-field="messages_visible" data-value="${u.messages_visible}">👁️</button></td>
+          <td style="text-align:right"><button class="kick-btn" data-id="${u.id}" data-name="${escapeHtml(u.nickname).toUpperCase()}">KICK</button></td>
+        </tr>
+      `;
+    }).join('');
+    
+    // Attach event listeners for action buttons
+    document.querySelectorAll('.msg-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const userId = btn.dataset.id;
+        const currentValue = btn.dataset.value === 'true';
+        await toggleUserField(userId, 'can_send_messages', !currentValue);
+      });
+    });
+    
+    document.querySelectorAll('.file-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const userId = btn.dataset.id;
+        const currentValue = btn.dataset.value === 'true';
+        await toggleUserField(userId, 'can_send_files', !currentValue);
+      });
+    });
+    
+    document.querySelectorAll('.vis-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const userId = btn.dataset.id;
+        const currentValue = btn.dataset.value === 'true';
+        await toggleUserField(userId, 'messages_visible', !currentValue);
+      });
+    });
+    
+    document.querySelectorAll('.kick-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id');
+        const name = btn.getAttribute('data-name');
+        confirmKickUser(id, name);
+      });
+    });
+  }
+
+  async function toggleUserField(userId, field, newValue) {
+    const { error } = await supabase.from('users').update({ [field]: newValue }).eq('id', userId);
+    if (error) {
+      toast('> ERROR: ' + error.message, 'err');
+    } else {
+      const fieldNames = { can_send_messages: 'MESSAGING', can_send_files: 'FILE UPLOAD', messages_visible: 'VISIBILITY' };
+      toast(`> ${fieldNames[field]} ${newValue ? 'ENABLED' : 'DISABLED'} ✓`, 'ok');
+      await loadUsers();
+    }
+  }
+
+  function updateStats(users) {
+    const online = users.filter(isOnline).length;
+    const offline = users.length - online;
+    document.getElementById('statTotal').textContent = users.length;
+    document.getElementById('statOnline').textContent = online;
+    document.getElementById('statOffline').textContent = offline;
+    document.getElementById('statKicked').textContent = kickedCount;
+  }
+
+  function filterUsers() {
+    const query = document.getElementById('searchInput').value.trim().toLowerCase();
+    const filtered = query ? allUsers.filter(u => u.nickname && u.nickname.toLowerCase().includes(query)) : allUsers;
+    renderUsers(filtered);
+  }
+
+  async function loadUsers() {
+    console.log('Loading users from Supabase...');
+    toast('> FETCHING USERS...', 'info');
+    
+    const { data, error } = await supabase
+      .from('users')
+      .select('*')
+      .order('connected_at', { ascending: false });
+
+    if (error) {
+      console.error('Supabase error:', error);
+      toast('> ERROR: ' + error.message, 'err');
+      document.getElementById('userTbody').innerHTML = `
+        <tr><td colspan="9"><div class="empty-state"><div class="e-title">&gt; DATABASE ERROR</div><div class="e-sub">${escapeHtml(error.message)}</div></div></td></tr>
+      `;
+      return;
+    }
+    
+    console.log('Users loaded:', data);
+    allUsers = data || [];
+    
+    if (allUsers.length === 0) {
+      document.getElementById('userTbody').innerHTML = `
+        <tr><td colspan="9"><div class="empty-state"><div class="e-title">&gt; NO USERS IN DATABASE</div><div class="e-sub">// USERS TABLE IS EMPTY</div></div></td></tr>
+      `;
+    } else {
+      renderUsers(allUsers);
+    }
+    
+    updateStats(allUsers);
+    toast(`> ${allUsers.length} USERS FOUND`, 'ok');
+  }
+
+  async function refreshUsers() {
+    toast('> REFRESHING...', 'info');
+    await loadUsers();
+  }
+
+  function confirmKickUser(id, name) {
+    openModal(
+      '⚡ KICK USER',
+      `Remove <strong>${name}</strong> from the channel?<br>They will be redirected to the join page.`,
+      async () => {
+        closeModal();
+        await kickUser(id, name);
+      }
+    );
+  }
+
+  async function kickUser(id, name) {
+    const { error } = await supabase.from('users').delete().eq('id', id);
+    if (error) { 
+      toast('> KICK FAILED: ' + error.message, 'err'); 
+      return; 
+    }
+    allUsers = allUsers.filter(u => u.id !== id);
+    kickedCount++;
+    filterUsers();
+    updateStats(allUsers);
+    toast(`> ${name || 'USER'} KICKED`, 'ok');
+  }
+
+  function confirmKickAll() {
+    if (allUsers.length === 0) { 
+      toast('> NO USERS TO KICK', 'info'); 
+      return; 
+    }
+    openModal(
+      '⚡ KICK ALL',
+      `Remove all <strong>${allUsers.length} users</strong> from the channel?<br>Everyone will be redirected to the join page.`,
+      async () => {
+        closeModal();
+        await kickAll();
+      }
+    );
+  }
+
+  async function kickAll() {
+    toast('> KICKING ALL USERS...', 'info');
+    const { error } = await supabase.from('users').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    if (error) { 
+      toast('> KICK ALL FAILED: ' + error.message, 'err'); 
+      return; 
+    }
+    kickedCount += allUsers.length;
+    allUsers = [];
+    filterUsers();
+    updateStats(allUsers);
+    toast('> ALL USERS KICKED', 'ok');
+  }
+
+  function getTime() {
+    const d = new Date();
+    return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
+  }
+
+  let confirmCallback = null;
+  function openModal(title, sub, onConfirm) {
+    const modal = document.getElementById('modal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalSub = document.getElementById('modalSub');
+    if (!modal || !modalTitle || !modalSub) return;
+    modalTitle.textContent = title;
+    modalSub.innerHTML = sub;
+    confirmCallback = onConfirm;
+    modal.classList.add('active');
+  }
+  
+  function closeModal() {
+    const modal = document.getElementById('modal');
+    if (modal) modal.classList.remove('active');
+    confirmCallback = null;
+  }
+
+  function toast(msg, type='info') {
+    const wrap = document.getElementById('toastWrap');
+    if (!wrap) return;
+    const el = document.createElement('div');
+    el.className = `toast-msg ${type}`;
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(() => { el.remove(); }, 2800);
+  }
+
+  async function login() {
+    const email = document.getElementById('adminEmail').value.trim();
+    const password = document.getElementById('adminPassword').value;
+    const errorEl = document.getElementById('loginError');
+    
+    if (!email || !password) {
+      errorEl.style.display = 'block';
+      errorEl.textContent = '> ENTER EMAIL AND PASSWORD';
+      return;
+    }
+    
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email,
+      password: password
+    });
+    
+    if (error) {
+      errorEl.style.display = 'block';
+      errorEl.textContent = '> INVALID CREDENTIALS';
+      console.error('Login error:', error);
+      return;
+    }
+    
+    localStorage.setItem('ghostnet_users_auth', 'true');
+    document.getElementById('loginOverlay').style.display = 'none';
+    document.getElementById('mainLayout').style.display = 'flex';
+    document.getElementById('footer').style.display = 'flex';
+    await loadUsers();
+    
+    supabase.channel('public:users')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, () => {
+        loadUsers();
+      })
+      .subscribe();
+    
+    setInterval(() => {
+      if (allUsers.length > 0) {
+        filterUsers();
+        updateStats(allUsers);
+      }
+    }, 10000);
+  }
+  
+  async function logout() {
+    await supabase.auth.signOut();
+    localStorage.removeItem('ghostnet_users_auth');
+    document.getElementById('loginOverlay').style.display = 'flex';
+    document.getElementById('mainLayout').style.display = 'none';
+    document.getElementById('footer').style.display = 'none';
+  }
+  
+  async function checkSession() {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session) {
+      localStorage.setItem('ghostnet_users_auth', 'true');
+      document.getElementById('loginOverlay').style.display = 'none';
+      document.getElementById('mainLayout').style.display = 'flex';
+      document.getElementById('footer').style.display = 'flex';
+      await loadUsers();
+      
+      supabase.channel('public:users')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, () => {
+          loadUsers();
+        })
+        .subscribe();
+      
+      setInterval(() => {
+        if (allUsers.length > 0) {
+          filterUsers();
+          updateStats(allUsers);
+        }
+      }, 10000);
+    }
+  }
+
+  if (localStorage.getItem('ghostnet_users_auth') === 'true') {
+    checkSession();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const loginBtn = document.getElementById('loginBtn');
+    if (loginBtn) loginBtn.onclick = login;
+    
+    const pwdInput = document.getElementById('adminPassword');
+    if (pwdInput) pwdInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') login(); });
+    
+    const emailInput = document.getElementById('adminEmail');
+    if (emailInput) emailInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') login(); });
+    
+    const refreshBtn = document.getElementById('refreshBtn');
+    if (refreshBtn) refreshBtn.onclick = refreshUsers;
+    
+    const kickAllBtn = document.getElementById('kickAllBtn');
+    if (kickAllBtn) kickAllBtn.onclick = confirmKickAll;
+    
+    const searchInput = document.getElementById('searchInput');
+    if (searchInput) searchInput.oninput = filterUsers;
+    
+    const logoutBtn = document.getElementById('logoutBtn');
+    if (logoutBtn) logoutBtn.onclick = logout;
+    
+    const modalConfirm = document.getElementById('modalConfirm');
+    if (modalConfirm) modalConfirm.onclick = () => { if (confirmCallback) confirmCallback(); };
+    
+    const modalCancel = document.getElementById('modalCancel');
+    if (modalCancel) modalCancel.onclick = closeModal;
+  });
+
+  setInterval(() => {
+    const clock = document.getElementById('clock');
+    if (clock) clock.textContent = getTime();
+  }, 1000);
+
+  const footEl = document.getElementById('footEnc');
+  const hex = '0123456789ABCDEF';
+  setInterval(() => {
+    if (footEl && Math.random() > 0.65) {
+      const t = footEl.textContent.split('');
+      const i = Math.floor(Math.random() * t.length);
+      if (![' ','[',']'].includes(t[i])) t[i] = hex[Math.floor(Math.random()*hex.length)];
+      footEl.textContent = t.join('');
+    }
+  }, 150);
+</script>
+</body>
+</html>

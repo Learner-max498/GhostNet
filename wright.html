@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+<title>GHOSTNET // OPERATOR PANEL</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap');
+
+  :root {
+    --c: #00f5d4;
+    --cd: #007d6e;
+    --cb: rgba(0,245,212,0.2);
+    --cg: rgba(0,245,212,0.07);
+    --bg: #010a0e;
+    --bg2: #020d14;
+    --warn: #ff4444;
+    --warnb: rgba(255,68,68,0.1);
+    --warnc: rgba(255,68,68,0.35);
+    --green: #a8ff78;
+    --greenb: rgba(168,255,120,0.1);
+    --greenc: rgba(168,255,120,0.35);
+    --amber: #ffb340;
+    --amberb: rgba(255,179,64,0.1);
+    --amberc: rgba(255,179,64,0.35);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:100%; min-height:100%; background:var(--bg); font-family:'Share Tech Mono',monospace; color:var(--c); overflow-x:hidden; overflow-y:auto; }
+  body::before { content:''; position:fixed; inset:0; pointer-events:none; z-index:9999; background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.1) 2px,rgba(0,0,0,0.1) 4px); }
+
+  .layout { display:flex; flex-direction:column; min-height:100vh; position:relative; z-index:10; width:100%; max-width:1400px; margin:0 auto; }
+
+  .login-overlay { position:fixed; inset:0; background:var(--bg); z-index:20000; display:flex; align-items:center; justify-content:center; padding:20px; }
+  .login-card { border:1px solid var(--c); background:var(--bg2); padding:40px; width:100%; max-width:380px; text-align:center; position:relative; }
+  .login-card::before,.login-card::after { content:''; position:absolute; width:12px; height:12px; border-color:var(--c); border-style:solid; }
+  .login-card::before { top:-1px; left:-1px; border-width:2px 0 0 2px; }
+  .login-card::after  { bottom:-1px; right:-1px; border-width:0 2px 2px 0; }
+  .login-card h2 { font-family:'VT323',monospace; font-size:28px; letter-spacing:4px; margin-bottom:24px; text-shadow:0 0 12px var(--c); }
+  .login-card input { width:100%; background:transparent; border:1px solid var(--cb); color:var(--c); font-family:'Share Tech Mono',monospace; font-size:15px; padding:12px; margin-bottom:16px; outline:none; text-align:center; }
+  .login-card input:focus { border-color:var(--c); }
+  .login-card button { width:100%; background:transparent; border:1px solid var(--c); color:var(--c); font-family:'VT323',monospace; font-size:18px; letter-spacing:4px; padding:10px; cursor:pointer; transition:0.2s; }
+  .login-card button:hover { background:var(--cg); }
+  .login-error { color:var(--warn); font-size:12px; margin-top:12px; display:none; }
+
+  .header { position:sticky; top:0; z-index:200; background:var(--bg2); border-bottom:1px solid var(--cb); }
+  .header::after { content:''; position:absolute; bottom:-1px; left:0; right:0; height:1px; background:var(--c); box-shadow:0 0 10px var(--c); }
+  .header-top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:10px 20px; }
+  .h-left { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .h-logo { font-family:'VT323',monospace; font-size:22px; letter-spacing:3px; color:var(--c); text-shadow:0 0 12px var(--c); }
+  .h-badge { font-family:'VT323',monospace; font-size:14px; letter-spacing:2px; color:var(--warn); border:1px solid var(--warnc); padding:2px 10px; }
+  .h-right { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .h-clock { font-family:'VT323',monospace; font-size:16px; color:var(--cd); }
+  .h-btn { background:transparent; font-family:'VT323',monospace; font-size:13px; letter-spacing:1px; padding:3px 12px; cursor:pointer; transition:all 0.2s; text-decoration:none; display:inline-block; white-space:nowrap; border:1px solid; }
+  .h-btn-terminal { border-color:rgba(168,255,120,0.35); color:rgba(168,255,120,0.7); }
+  .h-btn-terminal:hover { border-color:var(--green); color:var(--green); background:var(--greenb); }
+  .h-btn-users { border-color:var(--cb); color:var(--cd); }
+  .h-btn-users:hover { border-color:var(--c); color:var(--c); }
+  .logout-btn { background:transparent; border:1px solid var(--warnc); color:var(--warn); font-family:'VT323',monospace; font-size:11px; letter-spacing:1px; padding:3px 10px; cursor:pointer; transition:0.2s; }
+  .logout-btn:hover { background:var(--warnb); border-color:var(--warn); }
+
+  .nav-scroll { overflow-x:auto; overflow-y:hidden; white-space:nowrap; padding:10px 20px; background:rgba(0,0,0,0.3); border-top:1px solid var(--cb); scrollbar-width:thin; scrollbar-color:var(--c) transparent; }
+  .nav-scroll::-webkit-scrollbar { height:3px; }
+  .nav-scroll::-webkit-scrollbar-thumb { background:var(--c); }
+  .nav-links { display:inline-flex; gap:8px; }
+  .nav-link { display:inline-block; background:transparent; border:1px solid var(--cb); color:var(--cd); font-family:'VT323',monospace; font-size:13px; letter-spacing:1px; padding:5px 14px; cursor:pointer; transition:all 0.2s; white-space:nowrap; }
+  .nav-link:hover { border-color:var(--c); color:var(--c); background:var(--cg); }
+
+  .dashboard { flex:1; display:flex; flex-direction:column; padding:20px; gap:20px; align-items:flex-start; }
+  @media (min-width:1024px) { .dashboard { flex-direction:row; align-items:flex-start; } }
+
+  .signal-panel { flex:2; min-width:0; width:100%; border:1px solid var(--cb); background:rgba(0,0,0,0.2); display:flex; flex-direction:column; height:500px; }
+  @media (min-width:1024px) { .signal-panel { position:sticky; top:108px; height:calc(100vh - 128px); } }
+
+  .panel-header { font-family:'VT323',monospace; font-size:14px; letter-spacing:3px; color:var(--cd); padding:12px 16px; border-bottom:1px solid var(--cb); background:rgba(0,0,0,0.25); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; flex-shrink:0; }
+  .delete-actions { display:flex; gap:8px; }
+  .delete-btn { background:transparent; border:1px solid var(--warnc); color:var(--warn); padding:4px 12px; font-family:'VT323',monospace; font-size:11px; cursor:pointer; transition:all 0.2s; }
+  .delete-btn:hover { background:var(--warnb); border-color:var(--warn); }
+
+  .log-container { flex:1; overflow-y:auto; padding:16px; min-height:0; }
+  .log-container::-webkit-scrollbar { width:4px; }
+  .log-container::-webkit-scrollbar-thumb { background:var(--cd); }
+
+  .log-entry { display:flex; align-items:flex-start; gap:10px; margin-bottom:12px; padding:8px; border-bottom:1px dashed rgba(0,245,212,0.08); transition:background 0.15s; }
+  .log-entry:hover { background:rgba(0,245,212,0.03); }
+  .log-checkbox { accent-color:var(--c); width:14px; height:14px; margin-top:2px; cursor:pointer; flex-shrink:0; }
+  .log-content { flex:1; display:flex; gap:12px; flex-wrap:wrap; min-width:0; }
+  .log-time { color:var(--cd); font-size:12px; font-family:'VT323',monospace; min-width:70px; flex-shrink:0; }
+  .log-text { font-size:14px; word-break:break-word; flex:1; min-width:0; }
+  .log-text a { text-decoration:none; border-bottom:1px solid; }
+  .log-text img, .log-text video { max-width:200px; border:1px solid var(--cb); margin-top:5px; }
+  .empty-log { color:var(--cd); text-align:center; padding:40px; font-family:'VT323',monospace; font-size:13px; }
+
+  .text-red{color:#ff4444} .text-green{color:#a8ff78} .text-yellow{color:#ffdd44}
+  .text-cyan{color:#00f5d4} .text-magenta{color:#ff44ff} .text-white{color:#fff} .text-default{color:#00f5d4}
+
+  .control-panel { flex:1.5; min-width:0; width:100%; display:flex; flex-direction:column; gap:14px; }
+
+  .section { background:rgba(0,0,0,0.2); border:1px solid var(--cb); border-radius:4px; flex-shrink:0; }
+  .section-header { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; cursor:pointer; transition:background 0.2s; user-select:none; background:rgba(0,0,0,0.15); min-height:44px; }
+  .section-header:hover { background:rgba(0,245,212,0.05); }
+  .section-title { font-family:'VT323',monospace; font-size:15px; letter-spacing:2px; color:var(--c); }
+  .section-toggle { font-size:12px; color:var(--cd); flex-shrink:0; }
+  .section-content { padding:16px; border-top:1px solid var(--cb); }
+  .section-content.collapsed { display:none; }
+
+  .timer-inputs { display:flex; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+  .timer-input { width:70px; background:var(--bg); border:1px solid var(--cb); color:var(--amber); padding:8px; text-align:center; font-family:'Share Tech Mono',monospace; outline:none; }
+  .timer-btns { display:flex; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
+  .btn-sec { flex:1; background:transparent; border:1px solid var(--amber); color:var(--amber); padding:8px; font-family:'VT323',monospace; cursor:pointer; font-size:14px; letter-spacing:2px; transition:all 0.2s; text-align:center; }
+  .btn-sec:hover { background:var(--amberb); }
+  .btn-clear { background:transparent; border:1px solid var(--cb); color:var(--cd); padding:8px 16px; font-family:'VT323',monospace; cursor:pointer; font-size:14px; transition:all 0.2s; }
+  .btn-clear:hover { border-color:var(--c); color:var(--c); }
+
+  .admin-countdown { background:rgba(0,0,0,0.5); border:1px solid var(--amber); padding:10px; margin-top:10px; text-align:center; display:none; }
+  .admin-countdown.show { display:block; }
+  .admin-countdown .cd-label { font-family:'VT323',monospace; font-size:12px; color:var(--amber); letter-spacing:2px; }
+  .admin-countdown .cd-time { font-family:'VT323',monospace; font-size:28px; color:var(--c); letter-spacing:6px; margin-top:5px; }
+
+  .preset-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px; }
+  .dur-preset { background:transparent; border:1px solid var(--warnc); color:rgba(255,68,68,0.6); padding:6px; font-family:'VT323',monospace; cursor:pointer; text-align:center; font-size:13px; transition:all 0.15s; }
+  .dur-preset.active,.dur-preset:hover { border-color:var(--warn); color:var(--warn); background:var(--warnb); }
+  .custom-row { display:flex; gap:10px; margin-bottom:12px; }
+  .custom-row input { flex:1; background:var(--bg); border:1px solid var(--cb); color:var(--warn); padding:8px 10px; font-family:'Share Tech Mono',monospace; outline:none; font-size:13px; }
+  .instant-row { display:flex; align-items:center; gap:10px; margin-bottom:12px; cursor:pointer; }
+  .instant-row span { font-family:'VT323',monospace; font-size:13px; color:rgba(255,68,68,0.6); letter-spacing:1px; }
+  .purge-trigger { width:100%; background:transparent; border:1px solid var(--warn); color:var(--warn); padding:10px; font-family:'VT323',monospace; font-size:16px; letter-spacing:3px; cursor:pointer; transition:all 0.2s; }
+  .purge-trigger:hover { background:var(--warnb); }
+
+  .stat-row { display:flex; justify-content:space-between; padding:8px 0; font-size:13px; border-bottom:1px dashed rgba(0,245,212,0.08); }
+  .stat-label { color:var(--cd); }
+  .stat-value { color:var(--c); font-family:'VT323',monospace; font-size:18px; }
+  .stat-value.warn { color:var(--warn); }
+
+  .users-preview { max-height:300px; overflow-y:auto; border:1px solid var(--cb); background:rgba(0,0,0,0.2); margin-bottom:10px; }
+  .user-item { display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-bottom:1px solid rgba(0,245,212,0.06); font-size:12px; flex-wrap:wrap; gap:8px; }
+  .user-info { display:flex; flex-direction:column; gap:2px; }
+  .user-nick { color:var(--c); font-weight:bold; }
+  .user-meta { font-size:9px; color:var(--cd); }
+  .user-controls { display:flex; gap:6px; flex-wrap:wrap; }
+  .user-msg-toggle, .user-file-toggle, .user-visibility-toggle { background:transparent; border:1px solid var(--cb); color:var(--cd); padding:4px 8px; font-family:'VT323',monospace; font-size:10px; cursor:pointer; transition:all 0.15s; border-radius:3px; }
+  .user-msg-toggle.active { background:var(--greenb); border-color:var(--green); color:var(--green); }
+  .user-file-toggle.active { background:var(--greenb); border-color:var(--green); color:var(--green); }
+  .user-visibility-toggle.active { background:var(--greenb); border-color:var(--green); color:var(--green); }
+  .kick-btn { background:transparent; border:1px solid var(--warnc); color:var(--warn); padding:4px 10px; font-family:'VT323',monospace; font-size:10px; cursor:pointer; transition:all 0.15s; border-radius:3px; }
+  .kick-btn:hover { background:var(--warnb); border-color:var(--warn); }
+  .empty-users { color:var(--cd); padding:20px; text-align:center; font-size:12px; }
+
+  .users-full-btn { width:100%; background:transparent; border:1px solid var(--cb); color:var(--cd); font-family:'VT323',monospace; font-size:13px; letter-spacing:2px; padding:8px; cursor:pointer; transition:all 0.2s; margin-top:8px; }
+  .users-full-btn:hover { border-color:var(--c); color:var(--c); }
+
+  .user-file-control { display:flex; align-items:center; gap:12px; margin-bottom:12px; flex-wrap:wrap; }
+  .user-file-control label { color:var(--cd); font-size:13px; cursor:pointer; }
+  .user-file-control input { accent-color:var(--c); width:16px; height:16px; }
+
+  .poll-option-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .poll-option-input { flex:1; background:var(--bg); border:1px solid var(--cb); color:var(--c); padding:8px; font-family:'Share Tech Mono',monospace; font-size:13px; outline:none; }
+  .poll-option-input:focus { border-color:var(--c); }
+  .remove-option-btn { background:transparent; border:1px solid var(--warnc); color:var(--warn); padding:4px 8px; cursor:pointer; font-size:11px; }
+  .remove-option-btn:hover { background:var(--warnb); }
+  .poll-card { background:rgba(0,0,0,0.3); border:1px solid var(--cb); padding:12px; margin-bottom:10px; }
+  .poll-question { color:var(--c); font-weight:bold; margin-bottom:8px; font-size:14px; }
+  .poll-option-item { display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px dashed rgba(0,245,212,0.1); font-size:12px; }
+  .poll-option-votes { color:var(--amber); min-width:60px; text-align:right; font-size:12px; }
+  .close-poll-btn { background:transparent; border:1px solid var(--warnc); color:var(--warn); padding:5px 12px; cursor:pointer; font-family:'VT323',monospace; margin-top:8px; width:100%; font-size:12px; }
+  .close-poll-btn:hover { background:var(--warnb); }
+
+  .user-msg-item { background:rgba(0,0,0,0.2); padding:8px 12px; margin-bottom:6px; border-left:2px solid var(--c); }
+  .user-msg-header { display:flex; justify-content:space-between; font-size:10px; color:var(--cd); margin-bottom:4px; }
+  .user-msg-nick { color:var(--c); }
+  .user-msg-text { font-size:12px; word-break:break-word; }
+
+  .signal-input { width:100%; background:var(--cg); border:1px solid var(--cb); color:var(--c); padding:12px; font-family:'Share Tech Mono',monospace; font-size:14px; resize:vertical; min-height:80px; outline:none; }
+  .signal-input:focus { border-color:var(--c); }
+
+  .color-presets { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .color-btn { width:28px; height:28px; border-radius:3px; border:1px solid var(--cb); cursor:pointer; transition:all 0.2s; flex-shrink:0; }
+  .color-btn:hover { transform:scale(1.1); border-color:white; }
+  .color-btn.active { border:2px solid white; transform:scale(1.05); }
+  .color-red{background:#ff4444} .color-green{background:#a8ff78} .color-yellow{background:#ffdd44}
+  .color-cyan{background:#00f5d4} .color-magenta{background:#ff44ff} .color-white{background:#fff}
+  .color-default{background:#00f5d4;border:1px solid var(--c)}
+
+  .file-upload-area { margin-top:10px; border:1px dashed var(--cb); background:var(--cg); padding:12px; text-align:center; cursor:pointer; transition:all 0.2s; font-size:12px; }
+  .file-upload-area:hover { border-color:var(--c); background:rgba(0,245,212,0.05); }
+  .file-preview { margin-top:8px; font-size:11px; color:var(--cd); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+  .remove-file { background:transparent; border:1px solid var(--warnc); color:var(--warn); padding:3px 8px; font-family:'VT323',monospace; cursor:pointer; font-size:10px; }
+
+  .upload-options { display:flex; align-items:center; gap:16px; margin-top:10px; flex-wrap:wrap; }
+  .download-toggle,.inline-toggle { display:flex; align-items:center; gap:8px; font-size:12px; }
+  .download-toggle input { accent-color:var(--c); width:16px; height:16px; }
+  .download-toggle label,.inline-toggle label { color:var(--cd); cursor:pointer; }
+  .inline-toggle input { accent-color:var(--green); width:16px; height:16px; }
+
+  .composer-actions { display:flex; justify-content:space-between; margin-top:12px; flex-wrap:wrap; gap:8px; }
+  .char-counter { color:var(--cd); font-size:12px; }
+  .broadcast-btn { background:transparent; border:1px solid var(--c); color:var(--c); padding:8px 24px; font-family:'VT323',monospace; font-size:14px; letter-spacing:3px; cursor:pointer; transition:all 0.2s; }
+  .broadcast-btn:hover { background:var(--cg); }
+  .broadcast-btn:disabled { opacity:0.5; cursor:not-allowed; }
+
+  .status-message { margin-top:8px; font-size:11px; padding:6px 10px; display:none; }
+  .status-message.show { display:block; }
+  .status-message.loading { color:var(--amber); border-left:2px solid var(--amber); background:var(--amberb); }
+  .status-message.success { color:var(--green); border-left:2px solid var(--green); background:var(--greenb); }
+  .status-message.error   { color:var(--warn);  border-left:2px solid var(--warn);  background:var(--warnb); }
+
+  .footer { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:8px 20px; border-top:1px solid var(--cb); background:var(--bg2); font-size:10px; color:var(--cd); }
+</style>
+</head>
+<body>
+
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-card">
+    <h2>GHOSTNET</h2>
+    <input type="email" id="adminEmail" placeholder="EMAIL" autofocus>
+    <input type="password" id="adminPassword" placeholder="PASSWORD">
+    <button id="loginBtn">⤚ LOGIN</button>
+    <div class="login-error" id="loginError">> INVALID CREDENTIALS</div>
+  </div>
+</div>
+
+<div class="layout" id="mainLayout" style="display:none;">
+
+  <div class="header">
+    <div class="header-top">
+      <div class="h-left">
+        <div class="h-logo">GHOSTNET</div>
+        <div class="h-badge">⚡ OPERATOR</div>
+      </div>
+      <div class="h-right">
+        <div class="h-clock" id="adminClock">--:--:--</div>
+        <a class="h-btn h-btn-terminal" href="terminal.html" target="_blank">📡 TERMINAL</a>
+        <a class="h-btn h-btn-users" href="users.html">👥 USERS</a>
+        <button class="logout-btn" id="logoutBtn">🚪 LOGOUT</button>
+      </div>
+    </div>
+    <div class="nav-scroll">
+      <div class="nav-links">
+        <button class="nav-link" data-section="dropTimer">⏳ DROP TIMER</button>
+        <button class="nav-link" data-section="goingDark">☠ GOING DARK</button>
+        <button class="nav-link" data-section="statistics">📊 STATISTICS</button>
+        <button class="nav-link" data-section="connectedUsers">👥 CONNECTED USERS</button>
+        <button class="nav-link" data-section="userMessaging">💬 USER MESSAGING</button>
+        <button class="nav-link" data-section="createPoll">📊 CREATE POLL</button>
+        <button class="nav-link" data-section="activePolls">📋 ACTIVE POLLS</button>
+        <button class="nav-link" data-section="broadcast">📡 BROADCAST SIGNAL</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dashboard">
+
+    <div class="signal-panel">
+      <div class="panel-header">
+        <span>&gt; SIGNAL LOG</span>
+        <div class="delete-actions">
+          <button class="delete-btn" id="deleteSelectedBtn">🗑️ DELETE SELECTED</button>
+          <button class="delete-btn" id="deleteAllBtn">⚠️ DELETE ALL</button>
+        </div>
+      </div>
+      <div class="log-container" id="logContainer">
+        <div class="empty-log">// NO SIGNALS BROADCASTED</div>
+      </div>
+    </div>
+
+    <div class="control-panel">
+
+      <div class="section" id="dropTimerSection">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span class="section-title">⏳ DROP TIMER</span>
+          <span class="section-toggle">▼</span>
+        </div>
+        <div class="section-content">
+          <div class="timer-inputs">
+            <input type="number" class="timer-input" id="dropMins" placeholder="MIN" min="0">
+            <span style="color:var(--amber);font-family:'VT323',monospace;font-size:20px;">:</span>
+            <input type="number" class="timer-input" id="dropSecs" placeholder="SEC" min="0" max="59">
+          </div>
+          <div class="timer-btns">
+            <button class="btn-sec" id="setTimerBtn">SET TIMER</button>
+            <button class="btn-clear" id="clearTimerBtn">CLEAR</button>
+          </div>
+          <div style="font-size:11px;color:var(--amber);display:none;" id="dropActive">&gt; TIMER ACTIVE</div>
+          <div class="admin-countdown" id="adminCountdown">
+            <div class="cd-label">COUNTDOWN REMAINING:</div>
+            <div class="cd-time" id="adminCountdownTime">--:--</div>
+          </div>
+          <div class="status-message" id="timerStatus"></div>
+        </div>
+      </div>
+
+      <div class="section" id="goingDarkSection">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span class="section-title">☠ GOING DARK</span>
+          <span class="section-toggle">▼</span>
+        </div>
+        <div class="section-content">
+          <div class="preset-grid">
+            <button class="dur-preset" data-sec="5">5s</button>
+            <button class="dur-preset" data-sec="10">10s</button>
+            <button class="dur-preset" data-sec="20">20s</button>
+            <button class="dur-preset" data-sec="30">30s</button>
+            <button class="dur-preset" data-sec="60">1m</button>
+            <button class="dur-preset" data-sec="120">2m</button>
+            <button class="dur-preset" data-sec="300">5m</button>
+            <button class="dur-preset" data-sec="600">10m</button>
+          </div>
+          <div class="custom-row">
+            <input type="number" id="customDur" placeholder="CUSTOM SECONDS" min="1">
+          </div>
+          <label class="instant-row">
+            <input type="checkbox" id="instantCheck" style="accent-color:var(--warn);width:16px;height:16px;">
+            <span>INSTANT PURGE (0s)</span>
+          </label>
+          <button class="purge-trigger" id="purgeTriggerBtn">☠ TRIGGER PURGE</button>
+          <div style="font-size:11px;color:var(--warn);display:none;margin-top:8px;" id="purgeStatus">&gt; PURGING...</div>
+          <div class="status-message" id="purgeStatusMsg"></div>
+        </div>
+      </div>
+
+      <div class="section" id="statisticsSection">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span class="section-title">📊 STATISTICS</span>
+          <span class="section-toggle">▼</span>
+        </div>
+        <div class="section-content">
+          <div class="stat-row"><span class="stat-label">SIGNALS SENT</span><span class="stat-value" id="statSignals">0</span></div>
+          <div class="stat-row"><span class="stat-label">ACTIVE USERS</span><span class="stat-value" id="statUsers">0</span></div>
+          <div class="stat-row"><span class="stat-label">PURGES</span><span class="stat-value warn" id="statPurges">0</span></div>
+          <div class="stat-row"><span class="stat-label">CHANNEL</span><span class="stat-value" id="statStatus">LIVE</span></div>
+        </div>
+      </div>
+
+      <div class="section" id="connectedUsersSection">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span class="section-title">👥 CONNECTED USERS</span>
+          <span class="section-toggle">▼</span>
+        </div>
+        <div class="section-content">
+          <div class="users-preview" id="usersContainer">
+            <div class="empty-users">// LOADING USERS...</div>
+          </div>
+          <button class="users-full-btn" id="openUsersPanelBtn">⤚ OPEN USER CONTROL PANEL</button>
+          <div class="status-message" id="usersStatus"></div>
+        </div>
+      </div>
+
+      <div class="section" id="userMessagingSection">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span class="section-title">💬 USER MESSAGING</span>
+          <span class="section-toggle">▼</span>
+        </div>
+        <div class="section-content">
+          <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+            <button class="btn-sec" id="enableMessagingBtn" style="background:var(--greenb);border-color:var(--green);color:var(--green);">✅ ALLOW USERS TO SEND</button>
+            <button class="btn-clear" id="disableMessagingBtn" style="border-color:var(--warnc);color:var(--warn);">❌ DISABLE USER INPUT</button>
+          </div>
+          <div class="custom-row">
+            <input type="number" id="maxMessagesPerUser" placeholder="Max messages per user (0 = unlimited)" min="0" value="0" style="flex:1;">
+            <button class="btn-sec" id="setLimitBtn">SET LIMIT</button>
+          </div>
+          <div class="user-file-control">
+            <input type="checkbox" id="allowUserFilesToggle">
+            <label for="allowUserFilesToggle">📎 ALLOW USERS TO UPLOAD FILES (images, videos, docs)</label>
+          </div>
+          <div class="instant-row" style="margin-top:8px;">
+            <input type="checkbox" id="publicChatToggle">
+            <span>🌍 PUBLIC CHAT MODE (users see each other's messages)</span>
+          </div>
+          <div id="messagingStatus" class="status-message show" style="text-align:center;padding:6px;background:rgba(0,0,0,0.3);font-size:10px;">Status: Loading...</div>
+          <div style="margin-top:12px;">
+            <div style="font-family:'VT323',monospace;font-size:12px;color:var(--cd);margin-bottom:6px;">📨 USER MESSAGES</div>
+            <div id="userMessagesContainer" style="max-height:150px;overflow-y:auto;border:1px solid var(--cb);background:rgba(0,0,0,0.2);">
+              <div class="empty-users">// NO USER MESSAGES</div>
+            </div>
+            <button class="btn-clear" id="clearMessagesBtn" style="margin-top:8px;width:100%;">🗑️ CLEAR ALL USER MESSAGES</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section" id="createPollSection">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span class="section-title">📊 CREATE POLL</span>
+          <span class="section-toggle">▼</span>
+        </div>
+        <div class="section-content">
+          <input type="text" id="pollQuestion" class="signal-input" placeholder="Ask a question..." style="margin-bottom:10px;resize:none;min-height:auto;padding:10px;">
+          <div id="pollOptionsContainer">
+            <div class="poll-option-row"><input type="text" class="poll-option-input" placeholder="Option 1"><button class="remove-option-btn" onclick="removeOption(this)" style="display:none;">✖</button></div>
+            <div class="poll-option-row"><input type="text" class="poll-option-input" placeholder="Option 2"><button class="remove-option-btn" onclick="removeOption(this)" style="display:none;">✖</button></div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;align-items:center;">
+            <button class="btn-sec" id="addOptionBtn" style="flex:1;">+ ADD OPTION</button>
+            <label class="instant-row" style="margin:0;"><input type="checkbox" id="allowMultipleAnswers"><span>Allow multiple answers</span></label>
+          </div>
+          <button class="broadcast-btn" id="createPollBtn" style="width:100%;margin-top:10px;">📊 CREATE POLL</button>
+          <div class="status-message" id="pollStatus"></div>
+        </div>
+      </div>
+
+      <div class="section" id="activePollsSection">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span class="section-title">📋 ACTIVE POLLS</span>
+          <span class="section-toggle">▼</span>
+        </div>
+        <div class="section-content">
+          <div id="pollsContainer" style="max-height:260px;overflow-y:auto;">
+            <div class="empty-users">// NO ACTIVE POLLS</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section" id="broadcastSection">
+        <div class="section-header" onclick="toggleSection(this)">
+          <span class="section-title">📡 BROADCAST SIGNAL</span>
+          <span class="section-toggle">▼</span>
+        </div>
+        <div class="section-content">
+          <textarea class="signal-input" id="signalInput" placeholder="TYPE MESSAGE..." maxlength="500"></textarea>
+          <div class="color-presets">
+            <div class="color-btn color-default active" data-color="default" title="Default"></div>
+            <div class="color-btn color-red"     data-color="red"     title="Warning"></div>
+            <div class="color-btn color-green"   data-color="green"   title="Success"></div>
+            <div class="color-btn color-yellow"  data-color="yellow"  title="Stand By"></div>
+            <div class="color-btn color-cyan"    data-color="cyan"    title="Info"></div>
+            <div class="color-btn color-magenta" data-color="magenta" title="Special"></div>
+            <div class="color-btn color-white"   data-color="white"   title="Urgent"></div>
+          </div>
+          <div class="file-upload-area" id="fileUploadArea">
+            📎 CLICK TO ATTACH FILE (IMAGE, VIDEO, PDF, ZIP, etc.)
+            <input type="file" id="fileInput" style="display:none;">
+          </div>
+          <div id="filePreview" class="file-preview" style="display:none;">
+            <span id="fileName"></span>
+            <button class="remove-file" id="removeFileBtn">REMOVE</button>
+          </div>
+          <div class="upload-options">
+            <div class="download-toggle"><input type="checkbox" id="downloadableToggle" checked><label for="downloadableToggle">🔓 ALLOW DOWNLOAD</label></div>
+            <div class="inline-toggle"><input type="checkbox" id="inlineToggle"><label for="inlineToggle">🖼️ DISPLAY INLINE</label></div>
+          </div>
+          <div class="composer-actions">
+            <span class="char-counter" id="charCount">500</span>
+            <button class="broadcast-btn" id="broadcastBtn">⤚ SEND</button>
+          </div>
+          <div class="status-message" id="broadcastStatus"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>GHOSTNET OPERATOR</span>
+    <span id="footEnc">[ ] SECURE SESSION [ ]</span>
+    <span>ACTIVE</span>
+  </div>
+</div>
+
+<script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+  const SUPABASE_URL = 'https://toledloazngnibnjyryg.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRvbGVkbG9hem5nbmlibmp5cnlnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU4Mzg1MjcsImV4cCI6MjA5MTQxNDUyN30.msy-vQVSTh_aFGfrNrYQpCQgGn98UMmmabkmY2tU_NQ';
+  const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let selectedDur = 10, signalCount = 0, purgeCount = 0;
+  let selectedFile = null, selectedColor = 'default';
+  let adminDropInterval = null, adminTimerEndTime = null;
+  let allMessages = [], selectedMessageIds = new Set();
+
+  document.querySelectorAll('.nav-link').forEach(link => {
+    link.addEventListener('click', () => {
+      const el = document.getElementById(link.dataset.section + 'Section');
+      if (el) el.scrollIntoView({ behavior:'smooth', block:'start' });
+    });
+  });
+
+  window.toggleSection = function(header) {
+    const content = header.nextElementSibling;
+    const toggle = header.querySelector('.section-toggle');
+    const collapsed = content.classList.toggle('collapsed');
+    toggle.innerHTML = collapsed ? '▶' : '▼';
+  };
+
+  function updateAdminCountdown() {
+    const el = document.getElementById('adminCountdown'), timeEl = document.getElementById('adminCountdownTime');
+    if (!adminTimerEndTime) { el.classList.remove('show'); return; }
+    const remaining = Math.max(0, Math.floor((adminTimerEndTime - Date.now()) / 1000));
+    if (remaining <= 0) { clearInterval(adminDropInterval); adminTimerEndTime = null; el.classList.remove('show'); return; }
+    timeEl.textContent = String(Math.floor(remaining/60)).padStart(2,'0') + ':' + String(remaining%60).padStart(2,'0');
+    el.classList.add('show');
+  }
+  function startAdminTimer(t) { clearInterval(adminDropInterval); adminTimerEndTime = new Date(t).getTime(); updateAdminCountdown(); adminDropInterval = setInterval(updateAdminCountdown, 1000); }
+  function clearAdminTimer() { clearInterval(adminDropInterval); adminTimerEndTime = null; document.getElementById('adminCountdown').classList.remove('show'); }
+
+  function showStatus(id, msg, type) { const el = document.getElementById(id); if (!el) return; el.textContent=msg; el.className=`status-message show ${type}`; setTimeout(()=>el.classList.remove('show'),3000); }
+  function getTime() { const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0'); }
+  function escapeHtml(s) { if(!s)return''; return s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+  function getColorClass(c) { return({'red':'text-red','green':'text-green','yellow':'text-yellow','cyan':'text-cyan','magenta':'text-magenta','white':'text-white','default':'text-default'}[c]||'text-default'); }
+  function formatMsg(msg,color) { return color==='default'?msg:`[${color.toUpperCase()}] ${msg}`; }
+  function stripTag(msg) { return msg.replace(/^\[(RED|GREEN|YELLOW|CYAN|MAGENTA|WHITE)\]\s*/i,''); }
+  function getColor(msg) { const m=msg.match(/^\[(RED|GREEN|YELLOW|CYAN|MAGENTA|WHITE)\]\s*/i); return m?m[1].toLowerCase():'default'; }
+
+  function handleFileSelect(input) {
+    if (input.files&&input.files[0]) {
+      selectedFile=input.files[0];
+      document.getElementById('fileName').textContent='📎 '+selectedFile.name+' ('+(selectedFile.size/1024).toFixed(1)+' KB)';
+      document.getElementById('filePreview').style.display='flex';
+    }
+  }
+  function clearSelectedFile() { selectedFile=null; document.getElementById('fileInput').value=''; document.getElementById('filePreview').style.display='none'; }
+  async function uploadFile(file) {
+    const path=`uploads/${Date.now()}_${file.name}`;
+    const {error}=await supabase.storage.from('ghostnet-files').upload(path,file);
+    if(error)throw error;
+    const {data:u}=supabase.storage.from('ghostnet-files').getPublicUrl(path);
+    return {url:u.publicUrl,fileName:file.name,size:file.size,type:file.type};
+  }
+
+  function renderMessages() {
+    const container = document.getElementById('logContainer');
+    if (!allMessages || allMessages.length === 0) {
+      container.innerHTML = '<div class="empty-log">// NO SIGNALS BROADCASTED</div>';
+      return;
+    }
+    
+    container.innerHTML = allMessages.map(msg => {
+      const time = new Date(msg.created_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const chk = selectedMessageIds.has(msg.id) ? 'checked' : '';
+      
+      if (msg.is_file) {
+        const fileName = escapeHtml(msg.file_name);
+        const fileType = msg.file_type || '';
+        const isImage = fileType.startsWith('image/');
+        const isVideo = fileType.startsWith('video/');
+        const showInline = msg.show_inline === true;
+        const downloadAttr = msg.is_downloadable ? `download="${fileName}"` : '';
+        let fileHtml = '';
+        
+        if (showInline && isImage) {
+          fileHtml = `<img src="${msg.file_url}" alt="${fileName}" style="max-width:200px; border:1px solid var(--cb); margin-top:5px;"><br><a href="${msg.file_url}" ${downloadAttr} target="_blank">📎 ${fileName}</a>`;
+        } else if (showInline && isVideo) {
+          fileHtml = `<video controls style="max-width:200px; border:1px solid var(--cb); margin-top:5px;"><source src="${msg.file_url}" type="${fileType}"></video><br><a href="${msg.file_url}" ${downloadAttr} target="_blank">📎 ${fileName}</a>`;
+        } else {
+          fileHtml = `<a href="${msg.file_url}" ${downloadAttr} target="_blank">📎 ${fileName}</a>`;
+        }
+        
+        const sender = '⚡ OPERATOR';
+        const msgText = msg.message && msg.message !== `[FILE] ${fileName}` ? escapeHtml(msg.message.toUpperCase()) + '<br>' : '';
+        
+        return `<div class="log-entry" data-id="${msg.id}">
+          <input type="checkbox" class="log-checkbox" data-id="${msg.id}" ${chk}>
+          <div class="log-content">
+            <div class="log-time">${time}</div>
+            <div class="log-text text-default">
+              <span style="color:var(--cd);font-size:10px;">[${sender}]</span><br>
+              ${msgText}${fileHtml}
+            </div>
+          </div>
+        </div>`;
+      }
+      
+      const color = getColor(msg.message);
+      const clean = stripTag(msg.message);
+      const cc = getColorClass(color);
+      const sender = msg.type === 'user' ? '👤 ' + escapeHtml(msg.user_nickname) : '⚡ OPERATOR';
+      
+      return `<div class="log-entry" data-id="${msg.id}">
+        <input type="checkbox" class="log-checkbox" data-id="${msg.id}" ${chk}>
+        <div class="log-content">
+          <div class="log-time">${time}</div>
+          <div class="log-text ${cc}">
+            <span style="color:var(--cd);font-size:10px;">[${sender}]</span><br>
+            ${escapeHtml(clean.toUpperCase())}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+    
+    document.querySelectorAll('.log-checkbox').forEach(cb => {
+      cb.addEventListener('change', e => {
+        if (e.target.checked) {
+          selectedMessageIds.add(e.target.dataset.id);
+        } else {
+          selectedMessageIds.delete(e.target.dataset.id);
+        }
+      });
+    });
+    
+    container.scrollTop = container.scrollHeight;
+  }
+
+  async function loadAllMessages() {
+    const { data: signals } = await supabase.from('signals').select('*').order('created_at', { ascending: true });
+    const { data: files } = await supabase.from('files').select('*').order('created_at', { ascending: true });
+    const { data: userMessages } = await supabase.from('user_messages').select('*').order('created_at', { ascending: true });
+    
+    const signalsFormatted = (signals || []).map(m => ({
+      id: m.id,
+      type: 'signal',
+      message: m.message,
+      created_at: m.created_at,
+      is_deleted: false,
+      user_nickname: null,
+      is_file: false
+    }));
+    
+    const filesFormatted = (files || []).map(f => ({
+      id: f.id,
+      type: 'file',
+      message: f.message || '[FILE] ' + f.file_name,
+      file_url: f.file_url,
+      file_name: f.file_name,
+      file_type: f.file_type,
+      is_downloadable: f.is_downloadable,
+      show_inline: f.show_inline,
+      created_at: f.created_at,
+      is_deleted: false,
+      user_nickname: null,
+      is_file: true
+    }));
+    
+    const userFormatted = (userMessages || []).map(u => ({
+      id: u.id,
+      type: 'user',
+      message: u.message,
+      created_at: u.created_at,
+      is_deleted: u.is_deleted || false,
+      user_nickname: u.user_nickname,
+      is_file: false
+    }));
+    
+    allMessages = [...signalsFormatted, ...filesFormatted, ...userFormatted].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    signalCount = signalsFormatted.length + filesFormatted.length;
+    document.getElementById('statSignals').textContent = signalCount;
+    renderMessages();
+  }
+
+  async function deleteSelectedMessages() {
+    if (selectedMessageIds.size === 0) {
+      showStatus('timerStatus', '> NO MESSAGES SELECTED', 'error');
+      return;
+    }
+    if (!confirm(`Delete ${selectedMessageIds.size} selected message(s)? This cannot be undone.`)) return;
+    
+    const signalIds = [];
+    const fileIds = [];
+    const userMsgIds = [];
+    
+    for (const id of selectedMessageIds) {
+      const msg = allMessages.find(m => m.id === id);
+      if (msg) {
+        if (msg.type === 'signal') {
+          signalIds.push(id);
+        } else if (msg.is_file) {
+          fileIds.push(id);
+        } else if (msg.type === 'user') {
+          userMsgIds.push(id);
+        }
+      }
+    }
+    
+    if (signalIds.length > 0) {
+      for (const id of signalIds) {
+        await supabase.from('signals').delete().eq('id', id);
+      }
+    }
+    
+    if (fileIds.length > 0) {
+      for (const id of fileIds) {
+        const file = allMessages.find(m => m.id === id);
+        if (file && file.file_url) {
+          const urlParts = file.file_url.split('/');
+          const fileName = urlParts[urlParts.length - 1];
+          await supabase.storage.from('ghostnet-files').remove([`uploads/${fileName}`]);
+          await supabase.from('files').delete().eq('id', id);
+        }
+      }
+    }
+    
+    if (userMsgIds.length > 0) {
+      for (const id of userMsgIds) {
+        await supabase.from('user_messages').delete().eq('id', id);
+      }
+    }
+    
+    selectedMessageIds.clear();
+    await loadAllMessages();
+    await loadUserMessages();
+    showStatus('timerStatus', `> ${signalIds.length + fileIds.length + userMsgIds.length} MESSAGE(S) DELETED ✓`, 'success');
+  }
+
+  async function deleteAllMessages() {
+    if (!confirm('⚠️ DELETE ALL MESSAGES? This cannot be undone.')) return;
+    
+    await supabase.from('signals').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    await supabase.from('files').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    await supabase.from('user_messages').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    
+    selectedMessageIds.clear();
+    await loadAllMessages();
+    await loadUserMessages();
+    showStatus('timerStatus', '> ALL MESSAGES DELETED ✓', 'success');
+  }
+
+  async function loadMessagingSettings() {
+    const { data } = await supabase.from('system_state').select('user_messaging_enabled, max_messages_per_user, public_chat_mode, allow_user_files').eq('id', 1).single();
+    if (!data) return;
+    const el = document.getElementById('messagingStatus');
+    document.getElementById('maxMessagesPerUser').value = data.max_messages_per_user || 0;
+    if (document.getElementById('publicChatToggle')) document.getElementById('publicChatToggle').checked = !!data.public_chat_mode;
+    if (document.getElementById('allowUserFilesToggle')) document.getElementById('allowUserFilesToggle').checked = !!data.allow_user_files;
+    const lim = data.max_messages_per_user === 0 ? 'Unlimited' : data.max_messages_per_user + '/user';
+    el.textContent = data.user_messaging_enabled ? `✅ USERS CAN SEND | Limit: ${lim} | Public: ${data.public_chat_mode ? 'ON' : 'OFF'} | Files: ${data.allow_user_files ? 'ON' : 'OFF'}` : `❌ USER INPUT DISABLED | Limit: ${lim} | Public: ${data.public_chat_mode ? 'ON' : 'OFF'} | Files: ${data.allow_user_files ? 'ON' : 'OFF'}`;
+    el.style.color = data.user_messaging_enabled ? 'var(--green)' : 'var(--warn)';
+    el.classList.add('show');
+  }
+
+  async function loadUserMessages() {
+    const { data } = await supabase.from('user_messages').select('*').order('created_at', { ascending: false }).limit(30);
+    const c = document.getElementById('userMessagesContainer');
+    if (!data || data.length === 0) { c.innerHTML = '<div class="empty-users">// NO USER MESSAGES</div>'; return; }
+    c.innerHTML = data.map(m => `<div class="user-msg-item"><div class="user-msg-header"><span class="user-msg-nick">${escapeHtml(m.user_nickname)}</span><span>${new Date(m.created_at).toLocaleTimeString()}</span></div><div class="user-msg-text">${escapeHtml(m.message)}</div></div>`).join('');
+  }
+
+  async function clearUserMessages() {
+    if (!confirm('Delete ALL user messages? This cannot be undone.')) return;
+    await supabase.from('user_messages').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    await loadAllMessages();
+    await loadUserMessages();
+    showStatus('timerStatus', '> ALL USER MESSAGES CLEARED ✓', 'success');
+  }
+
+  window.removeOption = function(btn) { const c = document.getElementById('pollOptionsContainer'); if (c.children.length > 2) btn.parentElement.remove(); else showStatus('pollStatus', '> NEED AT LEAST 2 OPTIONS', 'error'); };
+
+  async function loadActivePolls() {
+    const { data } = await supabase.from('polls').select('*').eq('is_active', true).order('created_at', { ascending: false });
+    const c = document.getElementById('pollsContainer');
+    if (!data || data.length === 0) { c.innerHTML = '<div class="empty-users">// NO ACTIVE POLLS</div>'; return; }
+    const { data: votes } = await supabase.from('votes').select('*');
+    const vc = {}; if (votes) votes.forEach(v => { if (!vc[v.poll_id]) vc[v.poll_id] = {}; v.selected_options.forEach(i => { vc[v.poll_id][i] = (vc[v.poll_id][i] || 0) + 1; }); });
+    c.innerHTML = data.map(poll => {
+      const total = votes ? votes.filter(v => v.poll_id === poll.id).length : 0;
+      const opts = poll.options.map((opt, idx) => { const cnt = (vc[poll.id] && vc[poll.id][idx]) || 0; const pct = total > 0 ? Math.round((cnt / total) * 100) : 0; return `<div class="poll-option-item"><span class="poll-option-text">${escapeHtml(opt)}</span><span class="poll-option-votes">${cnt} (${pct}%)</span></div>`; }).join('');
+      return `<div class="poll-card"><div class="poll-question">📊 ${escapeHtml(poll.question)}</div><div style="font-size:10px;color:var(--cd);margin-bottom:6px;">${poll.allow_multiple ? 'Multiple answers' : 'Single answer'} | Total: ${total}</div>${opts}<button class="close-poll-btn" onclick="closePoll('${poll.id}')">✖ CLOSE POLL</button></div>`;
+    }).join('');
+  }
+
+  window.closePoll = async function(id) { if (!confirm('Close this poll?')) return; const { error } = await supabase.from('polls').update({ is_active: false }).eq('id', id); if (error) showStatus('pollStatus', '> ERROR: ' + error.message, 'error'); else { showStatus('pollStatus', '> POLL CLOSED ✓', 'success'); await loadActivePolls(); } };
+
+  async function login() {
+    const email = document.getElementById('adminEmail').value.trim(), password = document.getElementById('adminPassword').value;
+    const errorEl = document.getElementById('loginError');
+    if (!email || !password) { errorEl.style.display = 'block'; errorEl.textContent = '> ENTER EMAIL AND PASSWORD'; return; }
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) { errorEl.style.display = 'block'; errorEl.textContent = '> INVALID CREDENTIALS'; return; }
+    localStorage.setItem('ghostnet_auth', 'true');
+    document.getElementById('loginOverlay').style.display = 'none';
+    document.getElementById('mainLayout').style.display = 'flex';
+    initAdmin();
+  }
+
+  async function logout() {
+    await supabase.auth.signOut(); localStorage.removeItem('ghostnet_auth');
+    document.getElementById('loginOverlay').style.display = 'flex';
+    document.getElementById('mainLayout').style.display = 'none';
+  }
+
+  async function checkSession() {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session) { localStorage.setItem('ghostnet_auth', 'true'); document.getElementById('loginOverlay').style.display = 'none'; document.getElementById('mainLayout').style.display = 'flex'; initAdmin(); }
+  }
+
+  if (localStorage.getItem('ghostnet_auth') === 'true') checkSession();
+
+  // Load connected users for admin panel preview
+  async function loadConnectedUsers() {
+    const { data } = await supabase.from('users').select('*').order('connected_at', { ascending: false });
+    if (!data) return;
+    const active = data.filter(u => !u.last_active || Date.now() - new Date(u.last_active).getTime() < 60000);
+    document.getElementById('statUsers').textContent = active.length;
+    const container = document.getElementById('usersContainer');
+    if (active.length === 0) {
+      container.innerHTML = '<div class="empty-users">// NO ACTIVE USERS</div>';
+    } else {
+      container.innerHTML = active.map(u => `
+        <div class="user-item" data-user-id="${u.id}">
+          <div class="user-info">
+            <span class="user-nick">${escapeHtml(u.nickname.toUpperCase())}</span>
+            <span class="user-meta">joined: ${new Date(u.connected_at).toLocaleTimeString()}</span>
+          </div>
+          <div class="user-controls">
+            <button class="user-msg-toggle ${u.can_send_messages ? 'active' : ''}" onclick="toggleUserMessaging('${u.id}')" title="Allow messaging">💬</button>
+            <button class="user-file-toggle ${u.can_send_files ? 'active' : ''}" onclick="toggleUserFiles('${u.id}')" title="Allow file upload">📎</button>
+            <button class="user-visibility-toggle ${u.messages_visible ? 'active' : ''}" onclick="toggleUserVisibility('${u.id}')" title="Messages visible">👁️</button>
+            <button class="kick-btn" onclick="kickUser('${u.id}')" title="Kick user">KICK</button>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  window.toggleUserMessaging = async (userId) => {
+    const { data: user } = await supabase.from('users').select('can_send_messages').eq('id', userId).single();
+    const newValue = !user?.can_send_messages;
+    await supabase.from('users').update({ can_send_messages: newValue }).eq('id', userId);
+    await loadConnectedUsers();
+    showStatus('usersStatus', `> USER MESSAGING ${newValue ? 'ENABLED' : 'DISABLED'} ✓`, 'success');
+  };
+
+  window.toggleUserFiles = async (userId) => {
+    const { data: user } = await supabase.from('users').select('can_send_files').eq('id', userId).single();
+    const newValue = !user?.can_send_files;
+    await supabase.from('users').update({ can_send_files: newValue }).eq('id', userId);
+    await loadConnectedUsers();
+    showStatus('usersStatus', `> USER FILE UPLOAD ${newValue ? 'ENABLED' : 'DISABLED'} ✓`, 'success');
+  };
+
+  window.toggleUserVisibility = async (userId) => {
+    const { data: user } = await supabase.from('users').select('messages_visible').eq('id', userId).single();
+    const newValue = !user?.messages_visible;
+    await supabase.from('users').update({ messages_visible: newValue }).eq('id', userId);
+    await loadConnectedUsers();
+    showStatus('usersStatus', `> USER MESSAGES ${newValue ? 'VISIBLE' : 'HIDDEN'} ✓`, 'success');
+  };
+
+  window.kickUser = async (id) => { 
+    await supabase.from('users').delete().eq('id', id); 
+    await loadConnectedUsers(); 
+    showStatus('usersStatus', '> USER KICKED ✓', 'success'); 
+  };
+
+  async function initAdmin() {
+    setInterval(() => { document.getElementById('adminClock').textContent = getTime(); }, 1000);
+    const footEl = document.getElementById('footEnc'), hex = '0123456789ABCDEF';
+    setInterval(() => { if (Math.random() > 0.65) { const t = footEl.textContent.split(''); const i = Math.floor(Math.random() * t.length); if (![' ', '[', ']'].includes(t[i])) t[i] = hex[Math.floor(Math.random() * hex.length)]; footEl.textContent = t.join(''); } }, 150);
+
+    document.querySelectorAll('.dur-preset').forEach(btn => { btn.addEventListener('click', () => { selectedDur = parseInt(btn.dataset.sec); document.querySelectorAll('.dur-preset').forEach(b => b.classList.remove('active')); btn.classList.add('active'); document.getElementById('customDur').value = ''; document.getElementById('instantCheck').checked = false; }); });
+    document.querySelector('.dur-preset[data-sec="10"]').classList.add('active');
+
+    document.querySelectorAll('.color-btn').forEach(btn => { btn.addEventListener('click', () => { document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); selectedColor = btn.dataset.color; }); });
+
+    document.getElementById('signalInput').addEventListener('input', () => { document.getElementById('charCount').textContent = 500 - document.getElementById('signalInput').value.length; });
+    document.getElementById('fileUploadArea').onclick = () => document.getElementById('fileInput').click();
+    document.getElementById('fileInput').onchange = e => handleFileSelect(e.target);
+    document.getElementById('removeFileBtn').onclick = clearSelectedFile;
+    document.getElementById('broadcastBtn').onclick = broadcast;
+    document.getElementById('setTimerBtn').onclick = setDropTimer;
+    document.getElementById('clearTimerBtn').onclick = clearDropTimer;
+    document.getElementById('purgeTriggerBtn').onclick = triggerPurge;
+    document.getElementById('logoutBtn').onclick = logout;
+    document.getElementById('enableMessagingBtn').onclick = async () => { await supabase.from('system_state').update({ user_messaging_enabled: true }).eq('id', 1); showStatus('timerStatus', '> USER MESSAGING ENABLED ✓', 'success'); await loadMessagingSettings(); };
+    document.getElementById('disableMessagingBtn').onclick = async () => { await supabase.from('system_state').update({ user_messaging_enabled: false }).eq('id', 1); showStatus('timerStatus', '> USER MESSAGING DISABLED ✓', 'success'); await loadMessagingSettings(); };
+    document.getElementById('setLimitBtn').onclick = async () => { const l = parseInt(document.getElementById('maxMessagesPerUser').value) || 0; await supabase.from('system_state').update({ max_messages_per_user: l }).eq('id', 1); showStatus('timerStatus', `> LIMIT SET TO ${l === 0 ? 'UNLIMITED' : l} ✓`, 'success'); await loadMessagingSettings(); };
+    document.getElementById('clearMessagesBtn').onclick = clearUserMessages;
+    document.getElementById('publicChatToggle').onchange = async function () { await supabase.from('system_state').update({ public_chat_mode: this.checked }).eq('id', 1); showStatus('timerStatus', `> PUBLIC CHAT ${this.checked ? 'ON' : 'OFF'} ✓`, 'success'); await loadMessagingSettings(); };
+    document.getElementById('allowUserFilesToggle').onchange = async function () { await supabase.from('system_state').update({ allow_user_files: this.checked }).eq('id', 1); showStatus('timerStatus', `> USER FILE UPLOAD ${this.checked ? 'ENABLED' : 'DISABLED'} ✓`, 'success'); await loadMessagingSettings(); };
+    document.getElementById('openUsersPanelBtn').onclick = () => window.location.href = 'users.html';
+    document.getElementById('addOptionBtn').onclick = () => { const c = document.getElementById('pollOptionsContainer'); const row = document.createElement('div'); row.className = 'poll-option-row'; row.innerHTML = `<input type="text" class="poll-option-input" placeholder="Option ${c.children.length + 1}"><button class="remove-option-btn" onclick="removeOption(this)">✖</button>`; c.appendChild(row); };
+    document.getElementById('createPollBtn').onclick = async () => {
+      const question = document.getElementById('pollQuestion').value.trim();
+      const options = Array.from(document.querySelectorAll('.poll-option-input')).map(i => i.value.trim()).filter(Boolean);
+      const allowMultiple = document.getElementById('allowMultipleAnswers').checked;
+      if (!question) { showStatus('pollStatus', '> ENTER A QUESTION', 'error'); return; }
+      if (options.length < 2) { showStatus('pollStatus', '> ADD AT LEAST 2 OPTIONS', 'error'); return; }
+      showStatus('pollStatus', '> CREATING POLL...', 'loading');
+      const { error } = await supabase.from('polls').insert({ question, options, allow_multiple: allowMultiple, created_at: new Date().toISOString(), is_active: true, show_results: true });
+      if (error) { showStatus('pollStatus', '> ERROR: ' + error.message, 'error'); return; }
+      showStatus('pollStatus', '> POLL CREATED ✓', 'success');
+      document.getElementById('pollQuestion').value = '';
+      document.getElementById('pollOptionsContainer').innerHTML = '<div class="poll-option-row"><input type="text" class="poll-option-input" placeholder="Option 1"><button class="remove-option-btn" onclick="removeOption(this)" style="display:none;">✖</button></div><div class="poll-option-row"><input type="text" class="poll-option-input" placeholder="Option 2"><button class="remove-option-btn" onclick="removeOption(this)" style="display:none;">✖</button></div>';
+      document.getElementById('allowMultipleAnswers').checked = false;
+      await loadActivePolls();
+    };
+    document.getElementById('deleteSelectedBtn').onclick = deleteSelectedMessages;
+    document.getElementById('deleteAllBtn').onclick = deleteAllMessages;
+
+    await loadAllMessages();
+    await loadConnectedUsers();
+    await checkSystemState();
+    await loadActivePolls();
+    await loadMessagingSettings();
+    await loadUserMessages();
+
+    supabase.channel('signals').on('postgres_changes', { event: '*', schema: 'public', table: 'signals' }, () => loadAllMessages()).subscribe();
+    supabase.channel('files').on('postgres_changes', { event: '*', schema: 'public', table: 'files' }, () => loadAllMessages()).subscribe();
+    supabase.channel('user_messages').on('postgres_changes', { event: '*', schema: 'public', table: 'user_messages' }, () => { loadAllMessages(); loadUserMessages(); }).subscribe();
+    supabase.channel('users').on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, () => loadConnectedUsers()).subscribe();
+    supabase.channel('system_state').on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'system_state' }, payload => { const s = payload.new; if (s.next_drop_at && new Date(s.next_drop_at).getTime() > Date.now()) startAdminTimer(s.next_drop_at); else clearAdminTimer(); }).subscribe();
+    supabase.channel('polls').on('postgres_changes', { event: '*', schema: 'public', table: 'polls' }, () => loadActivePolls()).subscribe();
+    supabase.channel('votes').on('postgres_changes', { event: '*', schema: 'public', table: 'votes' }, () => loadActivePolls()).subscribe();
+  }
+
+  async function checkSystemState() {
+    const { data } = await supabase.from('system_state').select('*').eq('id', 1).single();
+    if (data && data.next_drop_at && new Date(data.next_drop_at).getTime() > Date.now()) startAdminTimer(data.next_drop_at);
+  }
+
+  async function broadcast() {
+    let msg = document.getElementById('signalInput').value.trim();
+    const isDownloadable = document.getElementById('downloadableToggle').checked, showInline = document.getElementById('inlineToggle').checked;
+    if (!msg && !selectedFile) { showStatus('broadcastStatus', '> ENTER A MESSAGE OR ATTACH A FILE', 'error'); return; }
+    if (msg && selectedColor !== 'default') msg = formatMsg(msg, selectedColor);
+    const btn = document.getElementById('broadcastBtn'); btn.disabled = true; btn.textContent = '>> SENDING...';
+    showStatus('broadcastStatus', '> BROADCASTING...', 'loading');
+    try {
+      if (selectedFile) {
+        showStatus('broadcastStatus', '> UPLOADING FILE...', 'loading');
+        const fd = await uploadFile(selectedFile);
+        const { error } = await supabase.from('files').insert({ message: msg || null, file_url: fd.url, file_name: fd.fileName, file_size: fd.size, file_type: fd.type, is_downloadable: isDownloadable, show_inline: showInline });
+        if (error) throw error; clearSelectedFile(); document.getElementById('signalInput').value = ''; document.getElementById('charCount').textContent = '500';
+        showStatus('broadcastStatus', '> FILE DELIVERED ✓', 'success'); await loadAllMessages();
+      } else {
+        const { error } = await supabase.from('signals').insert({ message: msg });
+        if (error) throw error; document.getElementById('signalInput').value = ''; document.getElementById('charCount').textContent = '500';
+        showStatus('broadcastStatus', '> SIGNAL DELIVERED ✓', 'success'); await loadAllMessages();
+      }
+    } catch (e) { showStatus('broadcastStatus', '> ERROR: ' + e.message, 'error'); }
+    btn.disabled = false; btn.textContent = '⤚ SEND';
+  }
+
+  async function setDropTimer() {
+    showStatus('timerStatus', '> SETTING TIMER...', 'loading');
+    const mins = parseInt(document.getElementById('dropMins').value) || 0, secs = parseInt(document.getElementById('dropSecs').value) || 0, total = mins * 60 + secs;
+    if (total < 5) { showStatus('timerStatus', '> MINIMUM 5 SECONDS', 'error'); return; }
+    const nextDropAt = new Date(Date.now() + total * 1000).toISOString();
+    const { error } = await supabase.from('system_state').update({ next_drop_at: nextDropAt }).eq('id', 1);
+    if (error) { showStatus('timerStatus', '> ERROR: ' + error.message, 'error'); return; }
+    document.getElementById('dropActive').style.display = 'block'; showStatus('timerStatus', `> TIMER SET: ${mins}m ${secs}s ✓`, 'success');
+  }
+
+  async function clearDropTimer() {
+    showStatus('timerStatus', '> CLEARING...', 'loading');
+    const { error } = await supabase.from('system_state').update({ next_drop_at: null }).eq('id', 1);
+    if (error) { showStatus('timerStatus', '> ERROR: ' + error.message, 'error'); return; }
+    document.getElementById('dropActive').style.display = 'none'; document.getElementById('dropMins').value = ''; document.getElementById('dropSecs').value = '';
+    clearAdminTimer(); showStatus('timerStatus', '> TIMER CLEARED ✓', 'success');
+  }
+
+  async function triggerPurge() {
+    const isInstant = document.getElementById('instantCheck').checked, custom = parseInt(document.getElementById('customDur').value);
+    let dur = isInstant ? 0 : (custom || selectedDur);
+    if (!confirm(dur === 0 ? 'INSTANT PURGE? All messages will be permanently deleted.' : `Trigger ${dur}s purge? All messages will be deleted.`)) return;
+    
+    showStatus('purgeStatusMsg', '> INITIATING PURGE...', 'loading');
+    document.getElementById('purgeStatus').style.display = 'block';
+    document.getElementById('statStatus').textContent = 'PURGING';
+    document.getElementById('statStatus').style.color = 'var(--warn)';
+    
+    await supabase.from('system_state').update({
+      is_dark: true,
+      dark_triggered_at: new Date().toISOString(),
+      dark_duration: dur,
+      next_drop_at: null
+    }).eq('id', 1);
+    
+    purgeCount++; document.getElementById('statPurges').textContent = purgeCount;
+    document.getElementById('dropActive').style.display = 'none'; clearAdminTimer();
+    showStatus('purgeStatusMsg', `> PURGE TRIGGERED (${dur}s)`, 'success');
+    
+    setTimeout(async () => {
+      await supabase.from('signals').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+      await supabase.from('files').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+      await supabase.from('user_messages').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+      await supabase.from('system_state').update({ is_dark: false }).eq('id', 1);
+      await loadAllMessages(); await loadUserMessages();
+      signalCount = 0; document.getElementById('statSignals').textContent = '0';
+      document.getElementById('purgeStatus').style.display = 'none';
+      document.getElementById('statStatus').textContent = 'LIVE';
+      document.getElementById('statStatus').style.color = '';
+      showStatus('purgeStatusMsg', '> PURGE COMPLETE ✓', 'success');
+    }, (dur + 1) * 1000);
+  }
+
+  document.getElementById('loginBtn').onclick = login;
+  document.getElementById('adminEmail').addEventListener('keypress', e => { if (e.key === 'Enter') login(); });
+  document.getElementById('adminPassword').addEventListener('keypress', e => { if (e.key === 'Enter') login(); });
+</script>
+</body>
+</html>

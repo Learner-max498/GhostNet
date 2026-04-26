@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+<title>GHOSTNET // SIGNAL FEED</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap');
+
+  :root {
+    --c: #00f5d4;
+    --cd: #007d6e;
+    --cg: rgba(0,245,212,0.08);
+    --cb: rgba(0,245,212,0.2);
+    --bg: #010a0e;
+    --warn: #ff4444;
+    --amber: #ffb340;
+    --green: #a8ff78;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%;
+    min-height: 100%;
+    background: var(--bg);
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--c);
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.13) 2px, rgba(0,0,0,0.13) 4px);
+  }
+  body::after {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9998;
+    background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.82) 100%);
+  }
+
+  .layout {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--cb);
+    background: rgba(1, 10, 14, 0.97);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .top-bar::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--c);
+    box-shadow: 0 0 10px var(--c);
+  }
+  .tb-left { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; }
+  .tb-logo { font-family: 'VT323', monospace; font-size: 22px; letter-spacing: 3px; color: var(--c); text-shadow: 0 0 12px var(--c); }
+  .tb-channel { font-family: 'VT323', monospace; font-size: 14px; letter-spacing: 2px; color: var(--cd); border-left: 1px solid var(--cb); padding-left: 12px; }
+  .tb-right { display: flex; align-items: center; gap: 15px; font-family: 'VT323', monospace; font-size: 13px; color: var(--cd); }
+  .live-badge { display: flex; align-items: center; gap: 6px; color: var(--c); }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); animation: blink 1.2s step-end infinite; }
+
+  .feed {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+  }
+  .feed-stamp {
+    font-family: 'VT323', monospace;
+    font-size: 12px;
+    color: var(--cd);
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+  }
+
+  .message-operator {
+    display: flex;
+    justify-content: flex-start;
+    width: 100%;
+  }
+  .operator-content {
+    max-width: 85%;
+    text-align: left;
+  }
+  .operator-header {
+    color: var(--c);
+    font-family: 'VT323', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .operator-text {
+    color: var(--c);
+    font-size: 15px;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+  .operator-text a {
+    color: var(--c);
+    text-decoration: none;
+    border-bottom: 1px solid var(--c);
+  }
+  .operator-text img, .operator-text video {
+    max-width: 100%;
+    border: 1px solid var(--cb);
+    margin-top: 8px;
+    border-radius: 4px;
+  }
+
+  .message-user {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+  }
+  .user-bubble {
+    max-width: 85%;
+    background: rgba(0, 245, 212, 0.1);
+    border: 1px solid var(--cb);
+    border-radius: 16px;
+    padding: 10px 14px;
+    text-align: left;
+  }
+  .user-header {
+    color: var(--cd);
+    font-family: 'VT323', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+    text-align: right;
+  }
+  .user-text {
+    color: var(--c);
+    font-size: 14px;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+  .user-text a {
+    color: var(--c);
+    text-decoration: none;
+    border-bottom: 1px solid var(--c);
+  }
+  .user-text img, .user-text video {
+    max-width: 100%;
+    border: 1px solid var(--cb);
+    margin-top: 5px;
+    border-radius: 4px;
+  }
+
+  .deleted-message {
+    color: var(--cd);
+    font-style: italic;
+    font-size: 12px;
+  }
+
+  .user-file-area {
+    margin-top: 10px;
+    border: 1px dashed var(--cb);
+    background: var(--cg);
+    padding: 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 11px;
+  }
+  .user-file-area:hover {
+    border-color: var(--c);
+    background: rgba(0,245,212,0.05);
+  }
+  .user-file-preview {
+    margin-top: 6px;
+    font-size: 10px;
+    color: var(--cd);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .remove-file {
+    background: transparent;
+    border: 1px solid var(--warnc);
+    color: var(--warn);
+    padding: 2px 8px;
+    font-family: 'VT323', monospace;
+    cursor: pointer;
+    font-size: 9px;
+  }
+
+  .timer-banner {
+    background: rgba(0,0,0,0.6);
+    border-left: 4px solid var(--amber);
+    padding: 14px 20px;
+    margin: 10px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .timer-banner .timer-icon { font-size: 24px; }
+  .timer-banner .timer-text { color: var(--amber); font-family: 'VT323', monospace; font-size: 18px; letter-spacing: 3px; }
+  .timer-banner .timer-countdown { color: var(--c); font-family: 'VT323', monospace; font-size: 32px; letter-spacing: 6px; background: rgba(0,0,0,0.5); padding: 5px 15px; border: 1px solid var(--amber); }
+
+  .poll-card {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--cb);
+    padding: 16px;
+    margin: 10px 0;
+    border-radius: 8px;
+    max-width: 85%;
+  }
+  .poll-question { color: var(--c); font-weight: bold; margin-bottom: 12px; font-size: 15px; }
+  .poll-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    cursor: pointer;
+    border-bottom: 1px dashed rgba(0,245,212,0.1);
+  }
+  .poll-option:hover { background: rgba(0,245,212,0.05); }
+  .poll-option input { accent-color: var(--c); width: 16px; height: 16px; cursor: pointer; }
+  .poll-option label { flex: 1; cursor: pointer; color: var(--c); }
+  .poll-submit-btn {
+    background: transparent;
+    border: 1px solid var(--c);
+    color: var(--c);
+    padding: 8px;
+    margin-top: 12px;
+    width: 100%;
+    cursor: pointer;
+    font-family: 'VT323', monospace;
+    transition: all 0.2s;
+  }
+  .poll-submit-btn:hover:not(:disabled) { background: var(--cg); }
+  .poll-submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .poll-results { margin-top: 10px; }
+  .result-bar { background: rgba(0,0,0,0.3); border-radius: 2px; margin: 5px 0; overflow: hidden; }
+  .result-fill { background: var(--c); height: 6px; width: 0%; transition: width 0.3s; }
+
+  .user-input-section {
+    border-top: 1px solid var(--cb);
+    background: var(--bg2);
+    padding: 15px 20px;
+  }
+  .user-input-row {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+  }
+  .user-message-input {
+    flex: 1;
+    background: var(--cg);
+    border: 1px solid var(--cb);
+    color: var(--c);
+    padding: 12px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 14px;
+    resize: vertical;
+    min-height: 50px;
+    outline: none;
+  }
+  .user-message-input:focus { border-color: var(--c); }
+  .send-user-msg-btn {
+    background: transparent;
+    border: 1px solid var(--c);
+    color: var(--c);
+    padding: 12px 24px;
+    font-family: 'VT323', monospace;
+    font-size: 15px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .send-user-msg-btn:hover { background: var(--cg); }
+  .user-message-status { font-size: 11px; color: var(--cd); margin-top: 8px; }
+
+  .purge-overlay {
+    display: none; position: fixed; inset: 0; z-index: 2000;
+    background: rgba(1, 10, 14, 0.98);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    text-align: center;
+    padding: 20px;
+  }
+  .purge-overlay.active { display: flex; }
+  .purge-title { font-family: 'VT323', monospace; font-size: 38px; letter-spacing: 4px; color: var(--warn); text-shadow: 0 0 20px var(--warn); }
+  .purge-sub { font-family: 'VT323', monospace; font-size: 16px; letter-spacing: 3px; color: rgba(255,68,68,0.55); }
+  .purge-num { font-family: 'VT323', monospace; font-size: 80px; color: var(--warn); letter-spacing: 8px; text-shadow: 0 0 30px var(--warn); line-height: 1; }
+  .purge-bar-wrap { width: 80%; max-width: 280px; height: 2px; background: rgba(255,68,68,0.15); }
+  .purge-bar-fill { height: 100%; background: var(--warn); box-shadow: 0 0 10px var(--warn); transition: width 0.95s linear; width: 100%; }
+
+  .no-signal {
+    display: none; position: fixed; inset: 0; z-index: 1999; background: var(--bg);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px; text-align: center;
+    padding: 20px;
+  }
+  .no-signal.active { display: flex; }
+  .ns-title { font-family: 'VT323', monospace; font-size: 34px; letter-spacing: 4px; color: var(--cd); }
+  .ns-sub { font-family: 'VT323', monospace; font-size: 15px; letter-spacing: 3px; color: rgba(0,125,110,0.35); }
+
+  .bottom-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 8px 20px;
+    border-top: 1px solid var(--cb);
+    background: rgba(1, 10, 14, 0.97);
+    font-family: 'VT323', monospace;
+    font-size: 11px;
+    color: var(--cd);
+    position: sticky;
+    bottom: 0;
+    z-index: 100;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+</style>
+</head>
+<body>
+
+<div class="purge-overlay" id="purgeOverlay">
+  <div class="purge-title">&gt; PURGE INITIATED</div>
+  <div class="purge-sub">CLEARING LOGS IN:</div>
+  <div class="purge-num" id="purgeNum">--</div>
+  <div class="purge-bar-wrap"><div class="purge-bar-fill" id="purgeBarFill"></div></div>
+</div>
+
+<div class="no-signal" id="noSignal">
+  <div class="ns-title">&gt; CONNECTION LOST</div>
+  <div class="ns-sub">NO SIGNAL</div>
+</div>
+
+<div class="layout">
+  <div class="top-bar">
+    <div class="tb-left">
+      <div class="tb-logo">GHOSTNET</div>
+      <div class="tb-channel">SIGNAL FEED</div>
+    </div>
+    <div class="tb-right">
+      <span id="clockBar">--:--:--</span>
+      <span class="live-badge"><span class="live-dot"></span>LIVE</span>
+    </div>
+  </div>
+
+  <div class="feed" id="feed">
+    <div class="feed-stamp">// CHANNEL ACTIVE — <span id="sessionTime"></span></div>
+    <div id="messagesContainer"></div>
+    <div id="timerContainer"></div>
+  </div>
+
+  <div id="userInputSection" class="user-input-section" style="display: none;">
+    <div class="user-input-row">
+      <textarea id="userMessageInput" class="user-message-input" placeholder="Type your message..." maxlength="500" rows="2"></textarea>
+      <button id="sendUserMessageBtn" class="send-user-msg-btn">📤 SEND</button>
+    </div>
+    <div id="userFileArea" class="user-file-area" style="display: none;">
+      📎 ATTACH FILE (max 10MB)
+      <input type="file" id="userFileInput" style="display: none;">
+    </div>
+    <div id="userFilePreview" class="user-file-preview" style="display: none;">
+      <span id="userFileName"></span>
+      <button id="removeUserFileBtn" class="remove-file">REMOVE</button>
+    </div>
+    <div id="userMessageStatus" class="user-message-status"></div>
+  </div>
+
+  <div class="bottom-bar">
+    <span>NODE: ACTIVE</span>
+    <span>YOU ARE INVISIBLE</span>
+    <span id="encBarBot">[ ] ENCRYPT [ ]</span>
+  </div>
+</div>
+
+<script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+  const SUPABASE_URL = 'https://toledloazngnibnjyryg.supabase.co';
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRvbGVkbG9hem5nbmlibmp5cnlnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU4Mzg1MjcsImV4cCI6MjA5MTQxNDUyN30.msy-vQVSTh_aFGfrNrYQpCQgGn98UMmmabkmY2tU_NQ';
+  const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const userId = localStorage.getItem('ghostnet_user_id');
+  const nickname = localStorage.getItem('ghostnet_nickname');
+
+  if (!userId || !nickname) window.location.href = 'index.html';
+
+  let userSelectedFile = null;
+  let userCanSendMessages = false;
+  let userCanSendFiles = false;
+  let userMessagesVisible = true;
+  let globalMessagingEnabled = false;
+  let globalAllowUserFiles = false;
+  let maxMessagesPerUser = 0;
+  let userMessageCount = 0;
+  let publicChatMode = false;
+
+  function getTime() {
+    const d = new Date();
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+  }
+  setInterval(() => {
+    const cb = document.getElementById('clockBar');
+    if (cb) cb.textContent = getTime();
+  }, 1000);
+  const st = document.getElementById('sessionTime');
+  if (st) st.textContent = getTime();
+
+  const encEl = document.getElementById('encBarBot');
+  const hex = '0123456789ABCDEF';
+  setInterval(() => {
+    if (encEl && Math.random() > 0.65) {
+      const t = encEl.textContent.split('');
+      const i = Math.floor(Math.random() * t.length);
+      if (![' ', '[', ']'].includes(t[i])) t[i] = hex[Math.floor(Math.random() * hex.length)];
+      encEl.textContent = t.join('');
+    }
+  }, 140);
+
+  async function updateUserActive() {
+    if (userId) await supabase.from('users').update({ last_active: new Date().toISOString() }).eq('id', userId);
+  }
+  setInterval(updateUserActive, 30000);
+  updateUserActive();
+
+  window.addEventListener('beforeunload', () => {
+    if (userId) supabase.from('users').delete().eq('id', userId);
+  });
+
+  let dropInterval = null;
+  let currentTimerEndTime = null;
+
+  function updateTimerDisplay() {
+    const timerContainer = document.getElementById('timerContainer');
+    if (!timerContainer) return;
+    if (!currentTimerEndTime) {
+      if (timerContainer.innerHTML) timerContainer.innerHTML = '';
+      return;
+    }
+    const remaining = Math.max(0, Math.floor((currentTimerEndTime - Date.now()) / 1000));
+    if (remaining <= 0) {
+      clearInterval(dropInterval);
+      currentTimerEndTime = null;
+      timerContainer.innerHTML = '';
+      return;
+    }
+    const mins = String(Math.floor(remaining / 60)).padStart(2, '0');
+    const secs = String(remaining % 60).padStart(2, '0');
+    timerContainer.innerHTML = `<div class="timer-banner"><div style="display:flex; align-items:center; gap:12px;"><span class="timer-icon">⏳</span><span class="timer-text">OPERATOR COUNTDOWN:</span></div><span class="timer-countdown">${mins}:${secs}</span></div>`;
+    scrollToBottom();
+  }
+
+  function startDropTimer(nextDropAt) {
+    clearInterval(dropInterval);
+    currentTimerEndTime = new Date(nextDropAt).getTime();
+    updateTimerDisplay();
+    dropInterval = setInterval(updateTimerDisplay, 1000);
+  }
+
+  function clearDropTimer() {
+    clearInterval(dropInterval);
+    currentTimerEndTime = null;
+    const tc = document.getElementById('timerContainer');
+    if (tc) tc.innerHTML = '';
+  }
+
+  function getColorClass(color) {
+    const map = { 'red':'#ff4444', 'green':'#a8ff78', 'yellow':'#ffdd44', 'cyan':'#00f5d4', 'magenta':'#ff44ff', 'white':'#ffffff', 'default':'#00f5d4' };
+    return map[color] || '#00f5d4';
+  }
+  function stripColorTag(msg) { return msg ? msg.replace(/^\[(RED|GREEN|YELLOW|CYAN|MAGENTA|WHITE)\]\s*/i, '') : msg; }
+  function getColorFromMessage(msg) {
+    if (!msg) return 'default';
+    const m = msg.match(/^\[(RED|GREEN|YELLOW|CYAN|MAGENTA|WHITE)\]\s*/i);
+    return m ? m[1].toLowerCase() : 'default';
+  }
+
+  const decChars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#@$%&*';
+  function decodeText(el, finalText, delay = 0) {
+    return new Promise(resolve => {
+      setTimeout(() => {
+        const duration = Math.min(400 + finalText.length * 18, 700);
+        let start = null;
+        function frame(ts) {
+          if (!start) start = ts;
+          const p = Math.min((ts - start) / duration, 1);
+          const revealed = Math.floor(p * finalText.length);
+          let out = '';
+          for (let i = 0; i < finalText.length; i++) {
+            if ([' ', '\n'].includes(finalText[i])) { out += finalText[i]; continue; }
+            out += i < revealed ? finalText[i] : decChars[Math.floor(Math.random() * decChars.length)];
+          }
+          el.textContent = out;
+          if (p < 1) requestAnimationFrame(frame);
+          else { el.textContent = finalText; resolve(); }
+        }
+        requestAnimationFrame(frame);
+      }, delay);
+    });
+  }
+
+  const messagesContainer = document.getElementById('messagesContainer');
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+  }
+
+  function scrollToBottom() {
+    setTimeout(() => {
+      if (messagesContainer) {
+        const lastChild = messagesContainer.lastChild;
+        if (lastChild) {
+          lastChild.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        }
+      }
+      const feed = document.getElementById('feed');
+      if (feed) feed.scrollTop = feed.scrollHeight;
+    }, 50);
+  }
+
+  function addToFeed(element) {
+    if (!messagesContainer) return;
+    messagesContainer.appendChild(element);
+    scrollToBottom();
+  }
+
+  async function uploadUserFile(file) {
+    const fileName = `user_${Date.now()}_${file.name}`;
+    const filePath = `user_uploads/${fileName}`;
+    const { error } = await supabase.storage.from('ghostnet-files').upload(filePath, file);
+    if (error) throw error;
+    const { data: urlData } = supabase.storage.from('ghostnet-files').getPublicUrl(filePath);
+    return { url: urlData.publicUrl, fileName: file.name, size: file.size, type: file.type };
+  }
+
+  function renderOperatorMessage(content, createdAt, isFile = false, fileData = null) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'message-operator';
+    const contentDiv = document.createElement('div');
+    contentDiv.className = 'operator-content';
+    const header = document.createElement('div');
+    header.className = 'operator-header';
+    header.innerHTML = `⚡ OPERATOR • ${new Date(createdAt).toLocaleTimeString()}`;
+    const textDiv = document.createElement('div');
+    textDiv.className = 'operator-text';
+    
+    if (isFile && fileData) {
+      const fileUrl = fileData.file_url;
+      const fileName = escapeHtml(fileData.file_name);
+      const fileType = fileData.file_type || '';
+      const isImage = fileType.startsWith('image/');
+      const isVideo = fileType.startsWith('video/');
+      const showInline = fileData.show_inline === true;
+      const downloadAttr = fileData.is_downloadable ? `download="${fileName}"` : '';
+      let fileHtml = '';
+      if (showInline && isImage) fileHtml = `<img src="${fileUrl}" alt="${fileName}"><br><a href="${fileUrl}" ${downloadAttr} target="_blank">📎 ${fileName}</a>`;
+      else if (showInline && isVideo) fileHtml = `<video controls><source src="${fileUrl}" type="${fileType}"></video><br><a href="${fileUrl}" ${downloadAttr} target="_blank">📎 ${fileName}</a>`;
+      else fileHtml = `<a href="${fileUrl}" ${downloadAttr} target="_blank">📎 ${fileName}</a>`;
+      textDiv.innerHTML = fileHtml;
+    } else if (content) {
+      const color = getColorFromMessage(content);
+      const cleanMsg = stripColorTag(content);
+      const colorCode = getColorClass(color);
+      const lines = cleanMsg.split('\n').filter(l => l.trim());
+      lines.forEach((line, i) => {
+        const lineSpan = document.createElement('div');
+        lineSpan.style.color = colorCode;
+        lineSpan.style.marginTop = i > 0 ? '4px' : '0';
+        decodeText(lineSpan, line.toUpperCase(), i * 220);
+        textDiv.appendChild(lineSpan);
+      });
+    }
+    
+    contentDiv.appendChild(header);
+    contentDiv.appendChild(textDiv);
+    wrapper.appendChild(contentDiv);
+    addToFeed(wrapper);
+  }
+
+  function renderUserMessage(userNickname, message, createdAt, isDeleted = false, fileData = null) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'message-user';
+    const bubble = document.createElement('div');
+    bubble.className = 'user-bubble';
+    const header = document.createElement('div');
+    header.className = 'user-header';
+    
+    if (isDeleted) {
+      header.innerHTML = `${escapeHtml(userNickname)} • ${new Date(createdAt).toLocaleTimeString()} [DELETED]`;
+      const textDiv = document.createElement('div');
+      textDiv.className = 'user-text deleted-message';
+      textDiv.textContent = '[MESSAGE DELETED BY OPERATOR]';
+      bubble.appendChild(header);
+      bubble.appendChild(textDiv);
+    } else if (fileData) {
+      // User uploaded file
+      header.innerHTML = `${escapeHtml(userNickname)} • ${new Date(createdAt).toLocaleTimeString()}`;
+      const textDiv = document.createElement('div');
+      textDiv.className = 'user-text';
+      const fileUrl = fileData.url;
+      const fileName = escapeHtml(fileData.fileName);
+      const fileType = fileData.type || '';
+      const isImage = fileType.startsWith('image/');
+      const isVideo = fileType.startsWith('video/');
+      let fileHtml = '';
+      if (isImage) fileHtml = `<img src="${fileUrl}" alt="${fileName}" style="max-width:100%; border:1px solid var(--cb); margin-top:5px; border-radius:4px;"><br><a href="${fileUrl}" target="_blank">📎 ${fileName}</a>`;
+      else if (isVideo) fileHtml = `<video controls style="max-width:100%; border:1px solid var(--cb); margin-top:5px; border-radius:4px;"><source src="${fileUrl}" type="${fileType}"></video><br><a href="${fileUrl}" target="_blank">📎 ${fileName}</a>`;
+      else fileHtml = `<a href="${fileUrl}" target="_blank">📎 ${fileName}</a>`;
+      textDiv.innerHTML = fileHtml;
+      bubble.appendChild(header);
+      bubble.appendChild(textDiv);
+    } else {
+      header.innerHTML = `${escapeHtml(userNickname)} • ${new Date(createdAt).toLocaleTimeString()}`;
+      const textDiv = document.createElement('div');
+      textDiv.className = 'user-text';
+      textDiv.textContent = message;
+      bubble.appendChild(header);
+      bubble.appendChild(textDiv);
+    }
+    
+    wrapper.appendChild(bubble);
+    addToFeed(wrapper);
+  }
+
+  let currentPoll = null;
+  let userVoted = false;
+  let totalVotes = 0;
+
+  function renderPollCard(poll, userHasVoted, voteCounts, totalVotes) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'message-operator';
+    const pollDiv = document.createElement('div');
+    pollDiv.className = 'poll-card';
+    const questionDiv = document.createElement('div');
+    questionDiv.className = 'poll-question';
+    questionDiv.innerHTML = `📊 ${escapeHtml(poll.question)}`;
+    pollDiv.appendChild(questionDiv);
+    
+    if (userHasVoted) {
+      const resultsDiv = document.createElement('div');
+      resultsDiv.className = 'poll-results';
+      poll.options.forEach((opt, idx) => {
+        const count = voteCounts[idx] || 0;
+        const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+        const optDiv = document.createElement('div');
+        optDiv.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:13px;"><span>${escapeHtml(opt)}</span><span>${count} (${pct}%)</span></div><div class="result-bar"><div class="result-fill" style="width:${pct}%;"></div></div>`;
+        resultsDiv.appendChild(optDiv);
+      });
+      pollDiv.appendChild(resultsDiv);
+      const infoDiv = document.createElement('div');
+      infoDiv.style.cssText = 'font-size:10px;color:var(--cd);text-align:center;margin-top:8px;';
+      infoDiv.innerHTML = `You already voted | Total votes: ${totalVotes}`;
+      pollDiv.appendChild(infoDiv);
+    } else {
+      const inputType = poll.allow_multiple ? 'checkbox' : 'radio';
+      const inputName = poll.allow_multiple ? 'poll_option' : 'poll_option_group';
+      const optionsDiv = document.createElement('div');
+      optionsDiv.id = `pollOptions_${poll.id}`;
+      poll.options.forEach((opt, idx) => {
+        const optDiv = document.createElement('div');
+        optDiv.className = 'poll-option';
+        optDiv.innerHTML = `<input type="${inputType}" name="${inputName}" value="${idx}" id="opt_${poll.id}_${idx}"><label for="opt_${poll.id}_${idx}">${escapeHtml(opt)}</label>`;
+        optionsDiv.appendChild(optDiv);
+      });
+      pollDiv.appendChild(optionsDiv);
+      const submitBtn = document.createElement('button');
+      submitBtn.className = 'poll-submit-btn';
+      submitBtn.id = `pollSubmitBtn_${poll.id}`;
+      submitBtn.innerHTML = '🗳️ SUBMIT VOTE';
+      submitBtn.onclick = () => submitVote(poll.id, poll.allow_multiple);
+      pollDiv.appendChild(submitBtn);
+    }
+    
+    wrapper.appendChild(pollDiv);
+    addToFeed(wrapper);
+  }
+
+  async function submitVote(pollId, allowMultiple) {
+    const submitBtn = document.getElementById(`pollSubmitBtn_${pollId}`);
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = '✓ VOTING...';
+    }
+    
+    const selectedOptions = [];
+    if (allowMultiple) {
+      document.querySelectorAll(`#pollOptions_${pollId} input:checked`).forEach(cb => selectedOptions.push(parseInt(cb.value)));
+    } else {
+      const selected = document.querySelector(`#pollOptions_${pollId} input:checked`);
+      if (selected) selectedOptions.push(parseInt(selected.value));
+    }
+    
+    if (selectedOptions.length === 0) {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '🗳️ SUBMIT VOTE';
+      }
+      alert('Please select an option');
+      return;
+    }
+    
+    const { error } = await supabase.from('votes').insert({
+      poll_id: pollId,
+      user_id: userId,
+      user_nickname: nickname,
+      selected_options: selectedOptions,
+      voted_at: new Date().toISOString()
+    });
+    
+    if (error) {
+      alert('Error submitting vote: ' + error.message);
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '🗳️ SUBMIT VOTE';
+      }
+    } else {
+      await loadActivePoll();
+    }
+  }
+
+  async function loadActivePoll() {
+    const { data, error } = await supabase.from('polls').select('*').eq('is_active', true).order('created_at', { ascending: false }).limit(1);
+    if (error) return;
+    if (data && data.length > 0) {
+      currentPoll = data[0];
+      const { data: votes } = await supabase.from('votes').select('*').eq('poll_id', currentPoll.id).eq('user_id', userId);
+      userVoted = votes && votes.length > 0;
+      const { data: allVotes } = await supabase.from('votes').select('*').eq('poll_id', currentPoll.id);
+      const voteCounts = {};
+      if (allVotes) allVotes.forEach(v => { v.selected_options.forEach(optIdx => { voteCounts[optIdx] = (voteCounts[optIdx] || 0) + 1; }); });
+      totalVotes = allVotes ? allVotes.length : 0;
+      renderPollCard(currentPoll, userVoted, voteCounts, totalVotes);
+    }
+  }
+
+  async function loadUserPermissions() {
+    try {
+      const { data, error } = await supabase.from('users').select('can_send_messages, can_send_files, messages_visible').eq('id', userId).single();
+      if (error) {
+        console.error('Error loading user permissions:', error);
+        return;
+      }
+      userCanSendMessages = data?.can_send_messages === true;
+      userCanSendFiles = data?.can_send_files === true;
+      userMessagesVisible = data?.messages_visible !== false;
+      console.log('User permissions loaded:', { userCanSendMessages, userCanSendFiles, userMessagesVisible });
+    } catch (e) {
+      console.error('Failed to load user permissions:', e);
+    }
+  }
+
+  async function loadGlobalSettings() {
+    try {
+      const { data, error } = await supabase.from('system_state').select('user_messaging_enabled, max_messages_per_user, public_chat_mode, allow_user_files').eq('id', 1).single();
+      if (error) {
+        console.error('Error loading global settings:', error);
+        return;
+      }
+      globalMessagingEnabled = data.user_messaging_enabled === true;
+      globalAllowUserFiles = data.allow_user_files === true;
+      maxMessagesPerUser = data.max_messages_per_user || 0;
+      publicChatMode = data.public_chat_mode === true;
+      console.log('Global settings loaded:', { globalMessagingEnabled, globalAllowUserFiles, maxMessagesPerUser, publicChatMode });
+      
+      const inputSection = document.getElementById('userInputSection');
+      const fileArea = document.getElementById('userFileArea');
+      const statusEl = document.getElementById('userMessageStatus');
+      
+      const canMessage = globalMessagingEnabled && userCanSendMessages;
+      const canUploadFile = canMessage && globalAllowUserFiles && userCanSendFiles;
+      
+      console.log('Can message:', canMessage, 'Can upload file:', canUploadFile);
+      
+      if (canMessage) {
+        if (maxMessagesPerUser > 0 && userMessageCount >= maxMessagesPerUser) {
+          if (inputSection) inputSection.style.display = 'none';
+          if (statusEl) statusEl.innerHTML = `⚠️ You have reached your message limit (${maxMessagesPerUser}/${maxMessagesPerUser})`;
+        } else {
+          if (inputSection) inputSection.style.display = 'block';
+          if (fileArea) fileArea.style.display = canUploadFile ? 'block' : 'none';
+          if (statusEl) statusEl.innerHTML = `📝 Messaging enabled | ${maxMessagesPerUser === 0 ? 'Unlimited' : maxMessagesPerUser - userMessageCount + ' remaining'}${canUploadFile ? ' | Files allowed' : ''}`;
+        }
+      } else {
+        if (inputSection) inputSection.style.display = 'none';
+        let reason = '';
+        if (!globalMessagingEnabled) reason = 'Messaging disabled by operator';
+        else if (!userCanSendMessages) reason = 'You are not authorized to send messages';
+        if (statusEl) statusEl.innerHTML = `🔒 ${reason}`;
+      }
+    } catch (e) {
+      console.error('Failed to load global settings:', e);
+    }
+  }
+
+  async function loadUserMessageCount() {
+    if (!userId) return;
+    try {
+      const { data, error } = await supabase.from('user_messages').select('id', { count: 'exact' }).eq('user_id', userId);
+      if (!error) userMessageCount = data?.length || 0;
+      console.log('User message count:', userMessageCount);
+    } catch (e) {
+      console.error('Failed to load message count:', e);
+    }
+  }
+
+  function handleUserFileSelect(input) {
+    if (input.files && input.files[0]) {
+      userSelectedFile = input.files[0];
+      document.getElementById('userFileName').textContent = `📎 ${userSelectedFile.name} (${(userSelectedFile.size / 1024).toFixed(1)} KB)`;
+      document.getElementById('userFilePreview').style.display = 'flex';
+    }
+  }
+
+  function clearUserSelectedFile() {
+    userSelectedFile = null;
+    document.getElementById('userFileInput').value = '';
+    document.getElementById('userFilePreview').style.display = 'none';
+  }
+
+  async function sendUserMessage() {
+    console.log('sendUserMessage called');
+    console.log('globalMessagingEnabled:', globalMessagingEnabled);
+    console.log('userCanSendMessages:', userCanSendMessages);
+    
+    if (!globalMessagingEnabled || !userCanSendMessages) {
+      alert('You are not authorized to send messages');
+      return;
+    }
+    if (maxMessagesPerUser > 0 && userMessageCount >= maxMessagesPerUser) {
+      alert(`You have reached your message limit (${maxMessagesPerUser}/${maxMessagesPerUser})`);
+      return;
+    }
+    
+    const message = document.getElementById('userMessageInput').value.trim();
+    if (!message && !userSelectedFile) {
+      alert('Please enter a message or attach a file');
+      return;
+    }
+    
+    const btn = document.getElementById('sendUserMessageBtn');
+    btn.disabled = true; btn.textContent = '>> SENDING...';
+    
+    try {
+      if (userSelectedFile) {
+        if (!globalAllowUserFiles || !userCanSendFiles) {
+          alert('File upload is not allowed for you');
+          return;
+        }
+        console.log('Uploading file:', userSelectedFile.name);
+        const fileData = await uploadUserFile(userSelectedFile);
+        
+        // Store user file as a user message
+        const { error, data } = await supabase.from('user_messages').insert({
+          user_id: userId,
+          user_nickname: nickname,
+          message: message || `[FILE] ${fileData.fileName}`,
+          file_url: fileData.url,
+          file_name: fileData.fileName,
+          file_type: fileData.type,
+          is_file: true,
+          created_at: new Date().toISOString()
+        }).select();
+        
+        if (error) throw error;
+        
+        // Immediately render the file message locally
+        if (data && data[0]) {
+          renderUserMessage(nickname, null, new Date(), false, {
+            url: fileData.url,
+            fileName: fileData.fileName,
+            type: fileData.type
+          });
+        }
+        
+        clearUserSelectedFile();
+        console.log('File uploaded successfully');
+      } else if (message) {
+        console.log('Sending message:', message);
+        const { error, data } = await supabase.from('user_messages').insert({
+          user_id: userId,
+          user_nickname: nickname,
+          message: message,
+          created_at: new Date().toISOString()
+        }).select();
+        
+        if (error) throw error;
+        
+        // Immediately render the text message locally
+        if (data && data[0]) {
+          renderUserMessage(nickname, message, new Date(), false);
+        }
+        
+        console.log('Message sent successfully');
+      }
+      
+      document.getElementById('userMessageInput').value = '';
+      userMessageCount++;
+      await loadGlobalSettings();
+      
+    } catch (error) {
+      console.error('Error sending:', error);
+      alert('Error sending: ' + error.message);
+    }
+    
+    btn.disabled = false; btn.textContent = '📤 SEND';
+  }
+
+  async function loadMessages() {
+    const { data: signals } = await supabase.from('signals').select('*').order('created_at', { ascending: true });
+    const { data: files } = await supabase.from('files').select('*').order('created_at', { ascending: true });
+    const { data: userMessages } = await supabase.from('user_messages').select('*').order('created_at', { ascending: true });
+    
+    const allItems = [];
+    
+    if (signals) signals.forEach(s => allItems.push({ type: 'signal', data: s, created_at: s.created_at }));
+    if (files) files.forEach(f => allItems.push({ type: 'file', data: f, created_at: f.created_at }));
+    if (userMessages && userMessagesVisible) {
+      userMessages.forEach(u => {
+        if (!u.is_deleted) {
+          allItems.push({ type: 'user', data: u, created_at: u.created_at });
+        }
+      });
+    }
+    
+    allItems.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    
+    for (const item of allItems) {
+      if (item.type === 'signal') {
+        renderOperatorMessage(item.data.message, item.data.created_at, false);
+      } else if (item.type === 'file') {
+        renderOperatorMessage(null, item.data.created_at, true, item.data);
+      } else if (item.type === 'user' && userMessagesVisible) {
+        if (item.data.is_file) {
+          // User uploaded file
+          renderUserMessage(item.data.user_nickname, null, item.data.created_at, false, {
+            url: item.data.file_url,
+            fileName: item.data.file_name,
+            type: item.data.file_type
+          });
+        } else {
+          renderUserMessage(item.data.user_nickname, item.data.message, item.data.created_at, false);
+        }
+      }
+    }
+  }
+
+  let darkTimer = null;
+  function startPurge(duration) {
+    const overlay = document.getElementById('purgeOverlay');
+    const numEl = document.getElementById('purgeNum');
+    const barFill = document.getElementById('purgeBarFill');
+    if (!overlay) return;
+    overlay.classList.add('active');
+    let remaining = duration;
+    if (duration === 0) { clearFeed(); overlay.classList.remove('active'); showNoSignal(); return; }
+    if (numEl) numEl.textContent = String(remaining).padStart(2, '0');
+    if (barFill) barFill.style.width = '100%';
+    clearInterval(darkTimer);
+    darkTimer = setInterval(() => {
+      remaining--;
+      if (numEl) numEl.textContent = String(remaining).padStart(2, '0');
+      if (barFill) barFill.style.width = `${(remaining / duration) * 100}%`;
+      if (remaining <= 0) { clearInterval(darkTimer); overlay.classList.remove('active'); clearFeed(); showNoSignal(); }
+    }, 1000);
+  }
+
+  function clearFeed() {
+    if (messagesContainer) messagesContainer.innerHTML = '';
+    clearDropTimer();
+  }
+
+  function showNoSignal() {
+    const ns = document.getElementById('noSignal');
+    if (ns) { ns.classList.add('active'); setTimeout(() => ns.classList.remove('active'), 3500); }
+  }
+
+  async function checkState() {
+    const { data, error } = await supabase.from('system_state').select('*').eq('id', 1).single();
+    if (error) return;
+    if (data.next_drop_at && new Date(data.next_drop_at).getTime() > Date.now()) startDropTimer(data.next_drop_at);
+    if (data.is_dark) {
+      const elapsed = Math.floor((Date.now() - new Date(data.dark_triggered_at).getTime()) / 1000);
+      const remaining = data.dark_duration - elapsed;
+      if (remaining > 0) startPurge(remaining);
+      else clearFeed();
+    }
+  }
+
+  supabase.channel('signals-channel').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'signals' }, async (payload) => {
+    renderOperatorMessage(payload.new.message, payload.new.created_at, false);
+  }).subscribe();
+  
+  supabase.channel('files-channel').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'files' }, async (payload) => {
+    renderOperatorMessage(null, payload.new.created_at, true, payload.new);
+  }).subscribe();
+  
+  supabase.channel('user-messages-channel')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'user_messages' }, async (payload) => {
+      console.log('New user message received via realtime:', payload.new);
+      if (userMessagesVisible && !payload.new.is_deleted) {
+        // Only render if it's not from the current user (to avoid duplicates)
+        if (payload.new.user_id !== userId) {
+          if (payload.new.is_file) {
+            renderUserMessage(payload.new.user_nickname, null, payload.new.created_at, false, {
+              url: payload.new.file_url,
+              fileName: payload.new.file_name,
+              type: payload.new.file_type
+            });
+          } else {
+            renderUserMessage(payload.new.user_nickname, payload.new.message, payload.new.created_at, false);
+          }
+        }
+      }
+      await loadUserMessageCount();
+    })
+    .subscribe();
+  
+  supabase.channel('system-channel').on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'system_state' }, payload => {
+    const s = payload.new;
+    if (s.next_drop_at && new Date(s.next_drop_at).getTime() > Date.now()) startDropTimer(s.next_drop_at); else clearDropTimer();
+    if (s.is_dark) {
+      const elapsed = Math.floor((Date.now() - new Date(s.dark_triggered_at).getTime()) / 1000);
+      const remaining = s.dark_duration - elapsed;
+      if (remaining > 0) startPurge(remaining);
+      else clearFeed();
+    }
+    loadGlobalSettings();
+  }).subscribe();
+  
+  supabase.channel('polls-channel').on('postgres_changes', { event: '*', schema: 'public', table: 'polls' }, () => { loadActivePoll(); }).subscribe();
+  supabase.channel('votes-channel').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'votes' }, () => { if (userVoted) loadActivePoll(); }).subscribe();
+
+  document.getElementById('sendUserMessageBtn').onclick = sendUserMessage;
+  document.getElementById('userMessageInput').addEventListener('keypress', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendUserMessage(); } });
+  
+  const userFileArea = document.getElementById('userFileArea');
+  const userFileInput = document.getElementById('userFileInput');
+  if (userFileArea) userFileArea.onclick = () => userFileInput.click();
+  if (userFileInput) userFileInput.onchange = (e) => handleUserFileSelect(e.target);
+  document.getElementById('removeUserFileBtn')?.addEventListener('click', clearUserSelectedFile);
+
+  await loadUserPermissions();
+  await loadUserMessageCount();
+  await loadGlobalSettings();
+  await loadMessages();
+  await checkState();
+  await loadActivePoll();
+</script>
+</body>
+</html>
